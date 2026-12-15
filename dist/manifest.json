@@ -6,8 +6,8 @@
   "files": [
     {
       "path": "github-quality-governance/AGENTS.md",
-      "sha256": "e09e8f972910d65bb7f9f618e823c9c9e366582691bcee89c487cd259b03eed2",
-      "size": 1831
+      "sha256": "6ddcb3c7856b021a0018f5931f28877e0dd0f87d6c5fa3c7383223fb549201c7",
+      "size": 2029
     },
     {
       "path": "github-quality-governance/CHANGELOG.md",
@@ -191,8 +191,8 @@
     },
     {
       "path": "github-quality-governance/policies/language-policy.md",
-      "sha256": "bb60704ba4c287bc6a36d438657805c8737170885ebbc4e833db4ae6c5f19235",
-      "size": 1408
+      "sha256": "a7992e752f649792e239e54b2f2f21722b8b358452c8f1494a192bc3bc4bcc9a",
+      "size": 1576
     },
     {
       "path": "github-quality-governance/policies/pre-push-policy.md",
@@ -251,8 +251,8 @@
     },
     {
       "path": "github-quality-governance/scripts/gqg.py",
-      "sha256": "983a16be984717eeb0dd057add00df333c8b8bd96855979a01671f6957c4f07c",
-      "size": 53771
+      "sha256": "334ac155f899d713e288c1046558a9b27ffbf4e6548bad3fba3f35e594efa288",
+      "size": 53763
     },
     {
       "path": "github-quality-governance/scripts/quality-check.ps1",

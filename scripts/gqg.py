@@ -711,7 +711,7 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         skill_root / "README.md",
         skill_root / "CHANGELOG.md",
     ]
-    for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers", "docs"]:
+    for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers"]:
         p = skill_root / folder
         if p.is_dir():
             for f in p.rglob("*"):

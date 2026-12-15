@@ -8,7 +8,8 @@ All internal components of GitHub Quality Governance (GQG) MUST be authored and 
 - `SKILL.md`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `LICENSE`
 - All files in `policies/`, `quality-gates/`, `profiles/`, `references/`, `compatibility/`
 - All adapters, integrations, scripts, source code, inline comments, and docstrings
-- All JSON schemas, templates, installers, automated tests, validation messages, internal logs, release notes, and website content (`docs/`)
+- All JSON schemas, templates, installers, automated tests, validation messages, internal logs, and release notes
+- Public website content (`docs/`) defaults to the canonical language unless explicitly authorized for bilingual user-facing showcase pages (e.g., the Arabic/English toggle in `docs/index.html`)
 
 Duplicate Arabic or multilingual mirrors of internal skill files are strictly prohibited to prevent drift and token waste.
 
