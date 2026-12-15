@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance/schemas/quality-gates.schema.json",
+  "title": "GQG Quality Gates Definition",
+  "type": "object",
+  "required": ["version", "statuses", "gates"],
+  "properties": {
+    "version": { "type": "string" },
+    "statuses": { "type": "array", "items": { "type": "string" }, "minItems": 7 },
+    "gates": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "severity",
+          "applicability",
+          "execution_steps",
+          "pass_criteria",
+          "fail_criteria",
+          "required_evidence",
+          "remediation",
+          "transition_rule"
+        ]
+      }
+    }
+  }
+}

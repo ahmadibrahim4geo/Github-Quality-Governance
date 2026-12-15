@@ -1,0 +1,15 @@
+---
+description: GitHub Quality Governance (GQG) — CI/CD, pre-push validation, and 12-gate quality assurance.
+globs:
+alwaysApply: false
+---
+
+# GitHub Quality Governance (GQG) v1.0.0
+# Derived adapter — Canonical source: SKILL.md
+
+Follow `SKILL.md` and `AGENTS.md` for all Git, CI/CD, security, testing, and release tasks.
+- Philosophy: Validate Locally. Integrate Safely. Deliver Reliably.
+- Language Policy: English by Design — Multilingual by Interaction.
+- Local Validation Entry Point: `python scripts/quality-check.py`
+- Gates: G01-G12 with strict statuses (PASS, FAIL, BLOCKED, NOT RUN, NOT APPLICABLE, WARNING, PENDING VERIFICATION).
+- Prohibitions: Never fabricate test results, skip mandatory gates, use `--no-verify`, force-push without permission, or leak secrets.

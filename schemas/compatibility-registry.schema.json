@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance/schemas/compatibility-registry.schema.json",
+  "title": "GQG Compatibility Registry",
+  "type": "object",
+  "required": ["version", "last_updated", "classifications", "platforms"],
+  "properties": {
+    "version": { "type": "string" },
+    "last_updated": { "type": "string" },
+    "classifications": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Native — Verified",
+          "Adapter — Verified",
+          "Generic — Verified",
+          "Prompt-Only",
+          "Experimental",
+          "Documented but Untested",
+          "Unsupported"
+        ]
+      }
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "platform_name",
+          "category",
+          "official_documentation",
+          "supported_versions",
+          "integration_method",
+          "installation_location",
+          "invocation_method",
+          "native_skill_support",
+          "capabilities",
+          "permission_requirements",
+          "known_limitations",
+          "test_evidence",
+          "last_verification_date",
+          "classification"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "platform_name": { "type": "string" },
+          "category": { "type": "string" },
+          "official_documentation": { "type": "string" },
+          "supported_versions": { "type": "string" },
+          "integration_method": { "type": "string" },
+          "installation_location": { "type": "string" },
+          "invocation_method": { "type": "string" },
+          "native_skill_support": { "type": "boolean" },
+          "capabilities": {
+            "type": "object",
+            "required": ["tool_execution", "filesystem", "terminal", "git_github"],
+            "properties": {
+              "tool_execution": { "type": "boolean" },
+              "filesystem": { "type": "boolean" },
+              "terminal": { "type": "boolean" },
+              "git_github": { "type": "boolean" }
+            }
+          },
+          "permission_requirements": { "type": "string" },
+          "known_limitations": { "type": "string" },
+          "test_evidence": { "type": "string" },
+          "last_verification_date": { "type": "string" },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "Native — Verified",
+              "Adapter — Verified",
+              "Generic — Verified",
+              "Prompt-Only",
+              "Experimental",
+              "Documented but Untested",
+              "Unsupported"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

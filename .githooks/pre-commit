@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# GQG Pre-Commit Hook (Local Guardrail — not a substitute for GitHub Rulesets)
+python3 scripts/gqg.py validate-skill --strict >/dev/null
+python3 scripts/gqg.py sync-adapters --check >/dev/null
+python3 scripts/gqg.py audit --repo . >/dev/null

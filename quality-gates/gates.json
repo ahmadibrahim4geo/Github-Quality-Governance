@@ -1,0 +1,252 @@
+{
+  "version": "1.0.0",
+  "statuses": [
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "NOT RUN",
+    "NOT APPLICABLE",
+    "WARNING",
+    "PENDING VERIFICATION"
+  ],
+  "gates": [
+    {
+      "id": "G01",
+      "name": "Project Discovery and Baseline",
+      "severity": "critical",
+      "applicability": "Always applicable to every repository or task.",
+      "execution_steps": [
+        "Detect Git root, remote URL (redacted), default/current branch, and HEAD SHA.",
+        "Inspect working tree status, staged/unstaged diffs, and unpushed commits.",
+        "Discover project languages, profiles, build/test tools, CI workflows, and existing hooks.",
+        "Record baseline check results before making changes."
+      ],
+      "pass_criteria": "Repository context, active profiles, and baseline state are recorded with zero unhandled Git conflicts.",
+      "fail_criteria": "Unresolved merge conflicts, corrupted repo state, or misidentified baseline.",
+      "required_evidence": [
+        "git_status",
+        "branch_and_sha",
+        "detected_profiles",
+        "baseline_summary"
+      ],
+      "remediation": "Resolve Git conflicts safely without reset --hard or file loss; re-run discovery.",
+      "transition_rule": "Required before G02."
+    },
+    {
+      "id": "G02",
+      "name": "Requirements and Scope Validation",
+      "severity": "high",
+      "applicability": "Always applicable when planning or reviewing changes.",
+      "execution_steps": [
+        "Verify explicit acceptance criteria and target scope boundaries.",
+        "Confirm operating mode and required authorization gates.",
+        "Check for unrelated changes or concurrent uncommitted edits."
+      ],
+      "pass_criteria": "Scope, acceptance criteria, and authorization boundaries are clear and respected.",
+      "fail_criteria": "Out-of-scope destructive edits, missing user authorization for privileged actions, or ambiguous destructive intent.",
+      "required_evidence": [
+        "operating_mode",
+        "scope_statement",
+        "acceptance_criteria"
+      ],
+      "remediation": "Clarify scope with the user or isolate changes to authorized targets.",
+      "transition_rule": "Required before G03."
+    },
+    {
+      "id": "G03",
+      "name": "Code and Change Integrity",
+      "severity": "high",
+      "applicability": "Applicable whenever source code, configs, workflows, or skill files are modified or audited.",
+      "execution_steps": [
+        "Run syntax validation, linters, format checks, and static type checks using project-native tools.",
+        "Audit diffs for accidental edits, dead code, or weakened assertions.",
+        "Verify compliance with repository conventions and language policy."
+      ],
+      "pass_criteria": "Zero syntax errors, zero blocking lint/type errors, and clean diff integrity.",
+      "fail_criteria": "Syntax/type failures, unapproved suppression directives, or corrupted file structure.",
+      "required_evidence": [
+        "lint_commands_and_exit_codes",
+        "diff_file_list"
+      ],
+      "remediation": "Fix syntax/lint/type root causes; never suppress failures with ignore flags or || true.",
+      "transition_rule": "Required before G09."
+    },
+    {
+      "id": "G04",
+      "name": "Functional and Automated Testing",
+      "severity": "critical",
+      "applicability": "Applicable to all projects with executable code, skills, scripts, or schemas.",
+      "execution_steps": [
+        "Execute project-native unit, integration, functional, and regression test suites.",
+        "Verify both positive and negative/edge-case scenarios.",
+        "Add missing regression tests when fixing defects or adding core behavior."
+      ],
+      "pass_criteria": "All mandatory tests execute and pass (exit code 0) with zero disabled assertions.",
+      "fail_criteria": "Any test failure, skipped mandatory suite reported as pass, or missing tests for new critical logic.",
+      "required_evidence": [
+        "test_commands",
+        "passed_failed_skipped_counts",
+        "exit_code"
+      ],
+      "remediation": "Diagnose root cause, fix code or test fixture accurately, and re-run the complete suite.",
+      "transition_rule": "Required before G09."
+    },
+    {
+      "id": "G05",
+      "name": "Security and Dependency Validation",
+      "severity": "critical",
+      "applicability": "Always applicable.",
+      "execution_steps": [
+        "Scan tracked and staged files for hardcoded secrets, tokens, and private keys.",
+        "Audit lockfiles, dependency vulnerabilities, and license compatibility where tools exist.",
+        "Audit GitHub Actions workflows for least privilege, SHA pinning, and script injection.",
+        "Verify prompt-injection resilience and data-vs-instruction separation."
+      ],
+      "pass_criteria": "Zero leaked secrets, zero critical unmitigated workflow/injection vulnerabilities, and clean dependency audit.",
+      "fail_criteria": "Detected secrets, unmitigated high/critical vulnerabilities, or unsafe Actions permissions/injection paths.",
+      "required_evidence": [
+        "secret_scan_result",
+        "actions_security_audit",
+        "dependency_audit_status"
+      ],
+      "remediation": "Revoke/remove secrets, pin actions, isolate untrusted PR inputs, and patch vulnerable dependencies.",
+      "transition_rule": "Required before G09."
+    },
+    {
+      "id": "G06",
+      "name": "Build and Runtime Validation",
+      "severity": "high",
+      "applicability": "Applicable to compiled, bundled, containerized, or runtime-executed projects.",
+      "execution_steps": [
+        "Execute clean build/compile/bundle command.",
+        "Run smoke test or CLI/runtime entry-point verification on supported OS/runtime."
+      ],
+      "pass_criteria": "Build completes cleanly (exit code 0) and runtime smoke checks succeed.",
+      "fail_criteria": "Build failure, runtime crash, or missing runtime entry point.",
+      "required_evidence": [
+        "build_command_output",
+        "runtime_smoke_result"
+      ],
+      "remediation": "Fix build configuration, missing dependencies, or runtime errors and rebuild cleanly.",
+      "transition_rule": "Required before G07 and G09."
+    },
+    {
+      "id": "G07",
+      "name": "Package and Artifact Integrity",
+      "severity": "high",
+      "applicability": "Applicable when producing archives, wheels, npm packages, installers, plugins, or derived adapters.",
+      "execution_steps": [
+        "Regenerate derived artifacts and distribution packages from single source of truth.",
+        "Verify archive safety (no path traversal, no stray secrets or temp files).",
+        "Verify source-to-package parity, manifest validity, reproducibility, and SHA-256 checksums."
+      ],
+      "pass_criteria": "Packages match canonical source, manifests validate, and SHA-256 digests match cleanly.",
+      "fail_criteria": "Stale packages, missing files, checksum mismatch, or unsafe archive entries.",
+      "required_evidence": [
+        "dist_manifest",
+        "sha256_checksums",
+        "parity_check_result"
+      ],
+      "remediation": "Rebuild distribution from canonical source, update checksums, and re-verify.",
+      "transition_rule": "Required before G09 and G11."
+    },
+    {
+      "id": "G08",
+      "name": "Documentation and Version Consistency",
+      "severity": "medium",
+      "applicability": "Always applicable.",
+      "execution_steps": [
+        "Verify version strings match across VERSION, SKILL.md, manifests, CHANGELOG.md, and docs.",
+        "Validate local relative links, CLI examples, license files, and documented limitations.",
+        "Verify compatibility claims match recorded test evidence."
+      ],
+      "pass_criteria": "Versions, links, examples, license, and compatibility claims are accurate and synchronized.",
+      "fail_criteria": "Version drift, broken internal links, fabricated platform support claims, or missing license.",
+      "required_evidence": [
+        "version_parity_check",
+        "link_check_result"
+      ],
+      "remediation": "Synchronize version metadata, repair broken links, and downgrade unverified claims.",
+      "transition_rule": "Required before G09 and G11."
+    },
+    {
+      "id": "G09",
+      "name": "Local Pre-Push Readiness",
+      "severity": "critical",
+      "applicability": "Always applicable before pushing commits to a remote repository.",
+      "execution_steps": [
+        "Verify working tree cleanliness or exact commit range to be pushed.",
+        "Run the unified local quality entry point on the exact outgoing commit/ref.",
+        "Verify pre-commit/pre-push hook status and user push authorization."
+      ],
+      "pass_criteria": "All applicable local gates (G01-G08) are PASS on the exact outgoing commit SHA.",
+      "fail_criteria": "Any blocking local gate is FAIL, BLOCKED, or NOT RUN, or unstaged changes invalidate tested state.",
+      "required_evidence": [
+        "target_commit_sha",
+        "local_runner_exit_code",
+        "gate_summary"
+      ],
+      "remediation": "Fix failing local gates, commit synchronized changes, and re-run preflight.",
+      "transition_rule": "Mandatory before git push (G10)."
+    },
+    {
+      "id": "G10",
+      "name": "Remote CI and Integration Validation",
+      "severity": "critical",
+      "applicability": "Applicable whenever changes are pushed to GitHub or evaluated for PR merge.",
+      "execution_steps": [
+        "Inspect GitHub Actions workflow runs for the exact pushed commit SHA and branch/PR.",
+        "Verify all required status checks complete with PASS.",
+        "Triage any failure or notification via root-cause classification."
+      ],
+      "pass_criteria": "All required remote checks report PASS on the exact target commit SHA.",
+      "fail_criteria": "Any required workflow fails, is cancelled, is missing, or remains pending.",
+      "required_evidence": [
+        "ci_run_urls",
+        "ci_commit_sha",
+        "required_checks_status"
+      ],
+      "remediation": "Diagnose CI logs, fix locally, re-run G09, push fix, and await fresh G10 completion.",
+      "transition_rule": "Mandatory before merge or G11."
+    },
+    {
+      "id": "G11",
+      "name": "Release and Deployment Readiness",
+      "severity": "critical",
+      "applicability": "Applicable when preparing a tagged release, package publication, or deployment.",
+      "execution_steps": [
+        "Confirm G01-G10 are PASS on the release commit.",
+        "Verify release tag, release notes, CHANGELOG entry, distribution archives, and SHA256SUMS.",
+        "Verify explicit user authorization for release/deployment."
+      ],
+      "pass_criteria": "All prerequisite gates pass, release artifacts match tag/commit, and release is authorized.",
+      "fail_criteria": "Unverified artifacts, missing checksums, pending CI, or missing authorization.",
+      "required_evidence": [
+        "release_tag",
+        "release_assets",
+        "sha256sums_verified"
+      ],
+      "remediation": "Block release until CI, artifact parity, and documentation checks pass.",
+      "transition_rule": "Mandatory before G12."
+    },
+    {
+      "id": "G12",
+      "name": "Post-Release Verification",
+      "severity": "high",
+      "applicability": "Applicable immediately after publishing a release, package, or deployment.",
+      "execution_steps": [
+        "Verify published tag/release assets and checksums on GitHub or target registry.",
+        "Perform clean-environment download/install smoke test if accessible.",
+        "Confirm GitHub Pages or release workflow completion."
+      ],
+      "pass_criteria": "Published release assets, links, checksums, and post-release checks succeed.",
+      "fail_criteria": "Missing release asset, checksum mismatch, broken download link, or failed post-release workflow.",
+      "required_evidence": [
+        "published_release_url",
+        "post_release_smoke_check"
+      ],
+      "remediation": "Halt rollout, publish hotfix or roll back release cleanly, and document incident.",
+      "transition_rule": "Terminal release verification gate."
+    }
+  ]
+}

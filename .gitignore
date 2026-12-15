@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Node / JS
+node_modules/
+npm-debug.log*
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# GQG local working / scratch / backups
+.gqg/tmp/
+.gqg/cache/
+.gqg/backups/
+*.tmp
+*.bak

@@ -1,0 +1,4 @@
+# Example CODEOWNERS template
+* @repo-owner
+/.github/workflows/ @repo-owner
+/SECURITY.md @repo-owner

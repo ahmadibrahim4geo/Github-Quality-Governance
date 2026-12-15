@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance/schemas/gqg-report.schema.json",
+  "title": "GQG Evidence Report",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "gqg_version",
+    "generated_at_utc",
+    "repository",
+    "operating_mode",
+    "task_scope",
+    "detected_profiles",
+    "agent_capabilities",
+    "gates",
+    "executed_commands",
+    "test_results",
+    "modified_files",
+    "security_findings",
+    "package_integrity",
+    "remaining_limitations",
+    "readiness_status"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "gqg_version": { "type": "string" },
+    "generated_at_utc": { "type": "string" },
+    "repository": {
+      "type": "object",
+      "required": ["name", "branch", "commit_sha", "dirty"],
+      "properties": {
+        "name": { "type": "string" },
+        "remote_url": { "type": ["string", "null"] },
+        "branch": { "type": "string" },
+        "commit_sha": { "type": "string" },
+        "dirty": { "type": "boolean" },
+        "working_tree_digest": { "type": ["string", "null"] }
+      }
+    },
+    "operating_mode": { "type": "string" },
+    "task_scope": { "type": "string" },
+    "detected_profiles": { "type": "array", "items": { "type": "string" } },
+    "agent_capabilities": { "type": "object" },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "status", "summary"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^G(0[1-9]|1[0-2])$" },
+          "name": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["PASS", "FAIL", "BLOCKED", "NOT RUN", "NOT APPLICABLE", "WARNING", "PENDING VERIFICATION"]
+          },
+          "summary": { "type": "string" },
+          "evidence": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "executed_commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "exit_code"],
+        "properties": {
+          "command": { "type": "string" },
+          "exit_code": { "type": "integer" },
+          "duration_ms": { "type": "integer" }
+        }
+      }
+    },
+    "test_results": {
+      "type": "object",
+      "required": ["passed", "failed", "skipped", "blocked"],
+      "properties": {
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 },
+        "blocked": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "root_causes": { "type": "array", "items": { "type": "string" } },
+    "remediation_actions": { "type": "array", "items": { "type": "string" } },
+    "modified_files": { "type": "array", "items": { "type": "string" } },
+    "security_findings": { "type": "array", "items": { "type": "object" } },
+    "package_integrity": { "type": "object" },
+    "github_actions": { "type": "object" },
+    "remaining_limitations": { "type": "array", "items": { "type": "string" } },
+    "readiness_status": {
+      "type": "string",
+      "enum": [
+        "READY FOR LOCAL COMMIT",
+        "READY FOR PUSH",
+        "READY FOR MERGE",
+        "READY FOR RELEASE",
+        "READY FOR DEPLOYMENT",
+        "NOT READY",
+        "BLOCKED",
+        "PARTIALLY VERIFIED"
+      ]
+    }
+  }
+}

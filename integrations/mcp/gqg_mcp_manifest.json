@@ -1,0 +1,30 @@
+{
+  "name": "github-quality-governance",
+  "version": "1.0.0",
+  "description": "MCP resource and prompt descriptor for GitHub Quality Governance (GQG)",
+  "resources": [
+    {
+      "uri": "gqg://skill/core",
+      "name": "SKILL.md",
+      "mimeType": "text/markdown",
+      "path": "../../SKILL.md"
+    },
+    {
+      "uri": "gqg://gates/spec",
+      "name": "Quality Gates G01-G12",
+      "mimeType": "application/json",
+      "path": "../../quality-gates/gates.json"
+    },
+    {
+      "uri": "gqg://profiles/spec",
+      "name": "Project Profiles",
+      "mimeType": "application/json",
+      "path": "../../profiles/profiles.json"
+    }
+  ],
+  "tools_pattern": {
+    "discover": "python scripts/gqg.py discover --repo <path>",
+    "audit": "python scripts/gqg.py audit --repo <path>",
+    "gates": "python scripts/gqg.py gates --repo <path> --run-tests"
+  }
+}

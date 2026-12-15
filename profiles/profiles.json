@@ -1,0 +1,439 @@
+{
+  "version": "1.0.0",
+  "ignore_directories": [
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    "target",
+    ".gqg"
+  ],
+  "profiles": [
+    {
+      "id": "generic",
+      "name": "Generic",
+      "category": "base",
+      "primary_markers": [],
+      "secondary_extensions": [],
+      "checks": {
+        "lint": [],
+        "test": [],
+        "build": [],
+        "security": ["gqg-secret-scan", "gqg-actions-audit"]
+      },
+      "notes": "Fallback profile when no specific stack dominates."
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "language",
+      "primary_markers": ["pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "Pipfile"],
+      "secondary_extensions": [".py"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["ruff check .", "flake8"],
+        "typecheck": ["mypy .", "pyright"],
+        "test": ["pytest", "python -m unittest discover"],
+        "build": ["python -m build"],
+        "security": ["pip-audit", "bandit -r ."]
+      }
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "category": "language",
+      "primary_markers": ["package.json"],
+      "secondary_extensions": [".js", ".mjs", ".cjs"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["npm run lint"],
+        "test": ["npm test"],
+        "build": ["npm run build"],
+        "security": ["npm audit --audit-level=high"]
+      }
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "language",
+      "primary_markers": ["tsconfig.json"],
+      "secondary_extensions": [".ts", ".tsx"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["npm run lint"],
+        "typecheck": ["npx tsc --noEmit"],
+        "test": ["npm test"],
+        "build": ["npm run build"]
+      }
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "category": "runtime",
+      "primary_markers": ["package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"],
+      "secondary_extensions": [".mjs", ".cjs", ".js"],
+      "min_secondary_files": 3,
+      "checks": {
+        "lint": ["npm run lint"],
+        "test": ["npm test"],
+        "security": ["npm audit --audit-level=high"]
+      }
+    },
+    {
+      "id": "c",
+      "name": "C",
+      "category": "language",
+      "primary_markers": ["CMakeLists.txt", "Makefile", "meson.build"],
+      "secondary_extensions": [".c", ".h"],
+      "min_secondary_files": 2,
+      "checks": {
+        "build": ["cmake --build build", "make"],
+        "test": ["ctest --output-on-failure", "make test"]
+      }
+    },
+    {
+      "id": "cpp",
+      "name": "C++",
+      "category": "language",
+      "primary_markers": ["CMakeLists.txt", "conanfile.txt", "vcpkg.json"],
+      "secondary_extensions": [".cpp", ".cc", ".cxx", ".hpp"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["clang-tidy"],
+        "build": ["cmake --build build"],
+        "test": ["ctest --output-on-failure"]
+      }
+    },
+    {
+      "id": "csharp",
+      "name": "CSharp",
+      "category": "language",
+      "primary_markers": [],
+      "primary_globs": ["*.csproj", "*.sln", "*.slnx"],
+      "secondary_extensions": [".cs"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["dotnet format --verify-no-changes"],
+        "build": ["dotnet build --no-restore"],
+        "test": ["dotnet test --no-build"]
+      }
+    },
+    {
+      "id": "dotnet",
+      "name": "DotNET",
+      "category": "platform",
+      "primary_markers": ["global.json", "Directory.Build.props"],
+      "primary_globs": ["*.csproj", "*.fsproj", "*.sln"],
+      "secondary_extensions": [".cs", ".fs"],
+      "min_secondary_files": 2,
+      "checks": {
+        "build": ["dotnet restore", "dotnet build"],
+        "test": ["dotnet test"]
+      }
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "category": "language",
+      "primary_markers": ["pom.xml", "build.gradle", "build.gradle.kts"],
+      "secondary_extensions": [".java"],
+      "min_secondary_files": 2,
+      "checks": {
+        "build": ["mvn -B compile", "./gradlew classes"],
+        "test": ["mvn -B test", "./gradlew test"]
+      }
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "category": "language",
+      "primary_markers": ["build.gradle.kts", "settings.gradle.kts"],
+      "secondary_extensions": [".kt", ".kts"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["./gradlew ktlintCheck"],
+        "test": ["./gradlew test"]
+      }
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "category": "language",
+      "primary_markers": ["Cargo.toml"],
+      "secondary_extensions": [".rs"],
+      "min_secondary_files": 1,
+      "checks": {
+        "lint": ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings"],
+        "build": ["cargo check --all-targets"],
+        "test": ["cargo test"],
+        "security": ["cargo audit"]
+      }
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "category": "language",
+      "primary_markers": ["go.mod"],
+      "secondary_extensions": [".go"],
+      "min_secondary_files": 1,
+      "checks": {
+        "lint": ["gofmt -l .", "go vet ./..."],
+        "build": ["go build ./..."],
+        "test": ["go test ./..."],
+        "security": ["govulncheck ./..."]
+      }
+    },
+    {
+      "id": "php",
+      "name": "PHP",
+      "category": "language",
+      "primary_markers": ["composer.json"],
+      "secondary_extensions": [".php"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["php -l"],
+        "test": ["vendor/bin/phpunit"]
+      }
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "category": "language",
+      "primary_markers": ["Gemfile"],
+      "primary_globs": ["*.gemspec"],
+      "secondary_extensions": [".rb"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["bundle exec rubocop"],
+        "test": ["bundle exec rspec"]
+      }
+    },
+    {
+      "id": "swift",
+      "name": "Swift",
+      "category": "language",
+      "primary_markers": ["Package.swift"],
+      "secondary_extensions": [".swift"],
+      "min_secondary_files": 2,
+      "checks": {
+        "build": ["swift build"],
+        "test": ["swift test"]
+      }
+    },
+    {
+      "id": "dart",
+      "name": "Dart",
+      "category": "language",
+      "primary_markers": ["pubspec.yaml"],
+      "secondary_extensions": [".dart"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["dart analyze"],
+        "test": ["dart test"]
+      }
+    },
+    {
+      "id": "flutter",
+      "name": "Flutter",
+      "category": "framework",
+      "primary_markers": ["pubspec.yaml"],
+      "required_content_hints": {"pubspec.yaml": "flutter:"},
+      "secondary_extensions": [".dart"],
+      "min_secondary_files": 2,
+      "checks": {
+        "lint": ["flutter analyze"],
+        "test": ["flutter test"]
+      }
+    },
+    {
+      "id": "r",
+      "name": "R",
+      "category": "language",
+      "primary_markers": ["DESCRIPTION", "renv.lock"],
+      "secondary_extensions": [".R", ".Rmd"],
+      "min_secondary_files": 2,
+      "checks": {
+        "test": ["Rscript -e 'testthat::test_local()'"]
+      }
+    },
+    {
+      "id": "julia",
+      "name": "Julia",
+      "category": "language",
+      "primary_markers": ["Project.toml"],
+      "secondary_extensions": [".jl"],
+      "min_secondary_files": 2,
+      "checks": {
+        "test": ["julia --project=. -e 'using Pkg; Pkg.test()'"]
+      }
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "category": "domain",
+      "primary_markers": ["index.html", "vite.config.ts", "vite.config.js", "next.config.js", "next.config.mjs"],
+      "secondary_extensions": [".html", ".css"],
+      "min_secondary_files": 2,
+      "checks": {
+        "build": ["npm run build"],
+        "test": ["npm test"]
+      }
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "category": "domain",
+      "primary_markers": ["tauri.conf.json", "electron-builder.yml"],
+      "primary_globs": ["*.csproj"],
+      "secondary_extensions": [".xaml"],
+      "min_secondary_files": 1,
+      "checks": {
+        "build": ["Native OS build & smoke launch"]
+      }
+    },
+    {
+      "id": "mobile",
+      "name": "Mobile",
+      "category": "domain",
+      "primary_markers": ["AndroidManifest.xml", "app.json", "capacitor.config.ts"],
+      "primary_globs": ["*.xcodeproj", "*.xcworkspace"],
+      "secondary_extensions": [],
+      "checks": {
+        "test": ["Platform unit/widget tests"]
+      }
+    },
+    {
+      "id": "ai-skill",
+      "name": "AI-Skill",
+      "category": "domain",
+      "primary_markers": ["SKILL.md"],
+      "secondary_extensions": [],
+      "checks": {
+        "lint": ["python scripts/gqg.py validate-skill --strict"],
+        "test": ["python -m unittest discover -s tests"]
+      }
+    },
+    {
+      "id": "ai-agent",
+      "name": "AI-Agent",
+      "category": "domain",
+      "primary_markers": ["AGENTS.md"],
+      "secondary_extensions": [],
+      "checks": {
+        "lint": ["Schema, tool-boundary, and prompt-injection audits"]
+      }
+    },
+    {
+      "id": "ai-model",
+      "name": "AI-Model",
+      "category": "domain",
+      "primary_markers": ["Modelfile", "model_card.md", "config.json"],
+      "secondary_extensions": [],
+      "checks": {
+        "test": ["Evaluation benchmark & card metadata validation"]
+      }
+    },
+    {
+      "id": "browser-extension",
+      "name": "Browser-Extension",
+      "category": "domain",
+      "primary_markers": ["manifest.json"],
+      "required_content_hints": {"manifest.json": "manifest_version"},
+      "secondary_extensions": [],
+      "checks": {
+        "lint": ["Manifest V2/V3 schema & permission audit"]
+      }
+    },
+    {
+      "id": "gis",
+      "name": "GIS",
+      "category": "domain",
+      "primary_markers": ["metadata.txt"],
+      "primary_globs": ["*.qgs", "*.qgz", "*.aprx", "*.pyt"],
+      "secondary_extensions": [".geojson", ".kml", ".kmz", ".shp"],
+      "min_secondary_files": 1,
+      "checks": {
+        "test": ["CRS validity, geometry round-trip, and licensed runtime availability check"]
+      }
+    },
+    {
+      "id": "geospatial",
+      "name": "Geospatial",
+      "category": "domain",
+      "primary_markers": [],
+      "secondary_extensions": [".tif", ".tiff", ".gpkg", ".geojson", ".fgb"],
+      "min_secondary_files": 2,
+      "checks": {
+        "test": ["CRS/bounds/nodata validation on small reproducible fixtures"]
+      }
+    },
+    {
+      "id": "scientific-software",
+      "name": "Scientific-Software",
+      "category": "domain",
+      "primary_markers": ["CITATION.cff", "environment.yml"],
+      "secondary_extensions": [".ipynb"],
+      "min_secondary_files": 2,
+      "checks": {
+        "test": ["Deterministic numerical reference checks and units verification"]
+      }
+    },
+    {
+      "id": "documentation",
+      "name": "Documentation",
+      "category": "domain",
+      "primary_markers": ["mkdocs.yml", "docusaurus.config.js", "_config.yml", "README.md"],
+      "secondary_extensions": [".md", ".rst"],
+      "min_secondary_files": 3,
+      "checks": {
+        "lint": ["Relative link verification, markdown lint, and encoding check"]
+      }
+    },
+    {
+      "id": "data-pipeline",
+      "name": "Data-Pipeline",
+      "category": "domain",
+      "primary_markers": ["dbt_project.yml", "airflow.cfg", "dagster.yaml", "prefect.yaml"],
+      "secondary_extensions": [".sql"],
+      "min_secondary_files": 3,
+      "checks": {
+        "test": ["Schema validation, SQL lint, and small-sample dry run"]
+      }
+    },
+    {
+      "id": "database",
+      "name": "Database",
+      "category": "domain",
+      "primary_markers": ["alembic.ini", "flyway.conf", "prisma/schema.prisma"],
+      "secondary_extensions": [".sql"],
+      "min_secondary_files": 2,
+      "checks": {
+        "test": ["Migration syntax and idempotency checks"]
+      }
+    },
+    {
+      "id": "infrastructure",
+      "name": "Infrastructure",
+      "category": "domain",
+      "primary_markers": ["Dockerfile", "docker-compose.yml", "compose.yaml", "Chart.yaml", "main.tf"],
+      "secondary_extensions": [".tf", ".bicep"],
+      "min_secondary_files": 1,
+      "checks": {
+        "lint": ["terraform validate", "hadolint Dockerfile", "helm lint ."]
+      }
+    },
+    {
+      "id": "multi-platform-plugin",
+      "name": "Multi-Platform-Plugin",
+      "category": "domain",
+      "primary_markers": ["plugin.json", ".claude-plugin/plugin.json", "marketplace.json"],
+      "secondary_extensions": [],
+      "checks": {
+        "lint": ["Manifest schema, version parity, and cross-platform packaging checks"]
+      }
+    }
+  ]
+}

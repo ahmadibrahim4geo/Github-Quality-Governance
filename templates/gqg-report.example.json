@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "gqg_version": "1.0.0",
+  "generated_at_utc": "2026-12-15T20:00:00Z",
+  "repository": {
+    "name": "example-repo",
+    "remote_url": "https://github.com/example/example-repo.git",
+    "branch": "main",
+    "commit_sha": "0000000000000000000000000000000000000000",
+    "dirty": false,
+    "working_tree_digest": null
+  },
+  "operating_mode": "GQG Preflight",
+  "task_scope": "Pre-push validation on main",
+  "detected_profiles": ["python", "ai-skill"],
+  "agent_capabilities": {
+    "filesystem": true,
+    "terminal": true,
+    "git": true
+  },
+  "gates": [
+    {"id": "G01", "name": "Project Discovery and Baseline", "status": "PASS", "summary": "Baseline captured."},
+    {"id": "G02", "name": "Requirements and Scope Validation", "status": "PASS", "summary": "Scope clear."},
+    {"id": "G03", "name": "Code and Change Integrity", "status": "PASS", "summary": "Checks clean."},
+    {"id": "G04", "name": "Functional and Automated Testing", "status": "PASS", "summary": "All tests passed."},
+    {"id": "G05", "name": "Security and Dependency Validation", "status": "PASS", "summary": "No secrets or workflow issues."},
+    {"id": "G06", "name": "Build and Runtime Validation", "status": "PASS", "summary": "Build succeeded."},
+    {"id": "G07", "name": "Package and Artifact Integrity", "status": "PASS", "summary": "Archive and SHA256SUMS verified."},
+    {"id": "G08", "name": "Documentation and Version Consistency", "status": "PASS", "summary": "Docs and versions aligned."},
+    {"id": "G09", "name": "Local Pre-Push Readiness", "status": "PASS", "summary": "Ready to push."},
+    {"id": "G10", "name": "Remote CI and Integration Validation", "status": "PENDING VERIFICATION", "summary": "Awaiting push."},
+    {"id": "G11", "name": "Release and Deployment Readiness", "status": "NOT RUN", "summary": "Not requested."},
+    {"id": "G12", "name": "Post-Release Verification", "status": "NOT RUN", "summary": "Not requested."}
+  ],
+  "executed_commands": [
+    {"command": "python scripts/quality-check.py", "exit_code": 0}
+  ],
+  "test_results": {"passed": 25, "failed": 0, "skipped": 0, "blocked": 0},
+  "modified_files": [],
+  "security_findings": [],
+  "package_integrity": {"applicable": true, "ok": true},
+  "remaining_limitations": ["Remote GitHub Actions run pending push."],
+  "readiness_status": "READY FOR PUSH"
+}

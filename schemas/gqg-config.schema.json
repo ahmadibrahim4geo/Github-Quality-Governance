@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance/schemas/gqg-config.schema.json",
+  "title": "Optional Target Project .gqg.json Configuration",
+  "type": "object",
+  "properties": {
+    "version": { "type": "string" },
+    "profiles": { "type": "array", "items": { "type": "string" } },
+    "preferred_response_language": { "type": "string" },
+    "local_checks": {
+      "type": "object",
+      "properties": {
+        "lint": { "type": "array", "items": { "type": "string" } },
+        "typecheck": { "type": "array", "items": { "type": "string" } },
+        "test": { "type": "array", "items": { "type": "string" } },
+        "build": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "strict_actions_pinning": { "type": "boolean" },
+    "require_clean_git_for_push": { "type": "boolean" }
+  }
+}

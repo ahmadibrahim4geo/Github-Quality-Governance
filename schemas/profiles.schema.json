@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance/schemas/profiles.schema.json",
+  "title": "GQG Project Profiles Definition",
+  "type": "object",
+  "required": ["version", "ignore_directories", "profiles"],
+  "properties": {
+    "version": { "type": "string" },
+    "ignore_directories": { "type": "array", "items": { "type": "string" } },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "category", "primary_markers", "checks"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "category": { "type": "string" },
+          "primary_markers": { "type": "array", "items": { "type": "string" } },
+          "checks": { "type": "object" }
+        }
+      }
+    }
+  }
+}

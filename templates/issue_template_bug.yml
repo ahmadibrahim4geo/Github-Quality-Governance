@@ -1,0 +1,23 @@
+name: Bug Report
+description: Report a reproducible defect or quality regression
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear description of the issue and expected vs actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit SHA / Version
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps and Logs
+    validations:
+      required: true
