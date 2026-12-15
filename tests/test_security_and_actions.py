@@ -77,6 +77,17 @@ class TestSecurityAndActions(unittest.TestCase):
             self.assertEqual(audit["status"], "PASS")
             self.assertEqual(audit["findings"], [])
 
+    def test_insecure_workflow_flagged_without_pyyaml(self) -> None:
+        orig_yaml = sys.modules.get("yaml")
+        sys.modules["yaml"] = None  # type: ignore[assignment]
+        try:
+            self.test_insecure_workflow_flagged()
+        finally:
+            if orig_yaml is not None:
+                sys.modules["yaml"] = orig_yaml
+            else:
+                sys.modules.pop("yaml", None)
+
 
 if __name__ == "__main__":
     unittest.main()

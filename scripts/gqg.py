@@ -501,13 +501,44 @@ def audit_github_workflows(repo_path: Path) -> Dict[str, Any]:
             except Exception as exc:  # noqa: BLE001
                 findings.append({"severity": "critical", "file": rel, "rule": f"yaml-parse-error:{exc}"})
         else:
-            # Fallback heuristic check when PyYAML is unavailable
-            if "permissions:" not in raw:
-                findings.append({"severity": "medium", "file": rel, "rule": "missing-permissions"})
-            if "timeout-minutes:" not in raw:
-                findings.append({"severity": "medium", "file": rel, "rule": "missing-timeout"})
-            if "continue-on-error: true" in raw:
-                findings.append({"severity": "high", "file": rel, "rule": "continue-on-error"})
+            # Pure-stdlib heuristic fallback with job-level parity when PyYAML is unavailable
+            if not re.search(r"^permissions\s*:", raw, flags=re.MULTILINE):
+                findings.append({"severity": "medium", "file": rel, "rule": "missing-top-level-permissions"})
+            elif re.search(r"^permissions\s*:\s*write-all\b", raw, flags=re.MULTILINE):
+                findings.append({"severity": "critical", "file": rel, "rule": "excessive-write-all-permissions"})
+            if not re.search(r"^concurrency\s*:", raw, flags=re.MULTILINE):
+                findings.append({"severity": "low", "file": rel, "rule": "missing-concurrency"})
+            if "pull_request_target" in raw and "github.event.pull_request.head" in raw:
+                findings.append({"severity": "critical", "file": rel, "rule": "pull_request_target-pr-checkout"})
+
+            current_job = "workflow"
+            in_jobs = False
+            job_has_timeout: Dict[str, bool] = {}
+            for line in raw.splitlines():
+                if re.match(r"^jobs\s*:", line):
+                    in_jobs = True
+                    continue
+                if in_jobs:
+                    if line and not line.startswith(" ") and not line.startswith("#"):
+                        in_jobs = False
+                    else:
+                        jm = re.match(r"^  ([A-Za-z0-9_-]+)\s*:", line)
+                        if jm:
+                            current_job = jm.group(1)
+                            job_has_timeout.setdefault(current_job, False)
+                        if re.match(r"^\s+timeout-minutes\s*:", line):
+                            job_has_timeout[current_job] = True
+                if re.search(r"continue-on-error\s*:\s*true\b", line):
+                    findings.append({"severity": "high", "file": rel, "rule": f"continue-on-error:{current_job}"})
+                if re.search(r"\$\{\{\s*github\.event\.(?:issue|pull_request|comment|head_ref)", line) and "run:" in line:
+                    findings.append({"severity": "critical", "file": rel, "rule": f"script-injection:{current_job}"})
+                if "|| true" in line:
+                    findings.append({"severity": "high", "file": rel, "rule": f"masked-exit-code:{current_job}"})
+
+            for jid, has_to in job_has_timeout.items():
+                if not has_to:
+                    findings.append({"severity": "medium", "file": rel, "rule": f"missing-timeout:{jid}"})
+
             for match in re.finditer(r"uses:\s*([^\s#]+)", raw):
                 uses = match.group(1)
                 if "@" in uses and not uses.startswith("./"):

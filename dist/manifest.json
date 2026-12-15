@@ -251,8 +251,8 @@
     },
     {
       "path": "github-quality-governance/scripts/gqg.py",
-      "sha256": "42062fab617d6a7acb50f0b33f867bb64f4dd5fcf2b6ff2e7fddc58f947df562",
-      "size": 51814
+      "sha256": "983a16be984717eeb0dd057add00df333c8b8bd96855979a01671f6957c4f07c",
+      "size": 53771
     },
     {
       "path": "github-quality-governance/scripts/quality-check.ps1",
