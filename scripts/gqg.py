@@ -2,7 +2,7 @@
 """
 GitHub Quality Governance (GQG) - Unified Deterministic CLI Engine.
 
-Zero-dependency Python 3.9+ engine implementing:
+Zero-dependency Python 3.11+ engine implementing:
 - Invocation matching, normalization, and untrusted-context filtering
 - Project discovery and multi-profile selection
 - Security, secret, prompt-injection, and GitHub Actions workflow audits
@@ -120,6 +120,13 @@ MODE_KEYWORDS = {
 }
 
 
+def write_lf_text(path: Path, text: str) -> None:
+    """Write UTF-8 text with LF line endings cleanly across OSes."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
@@ -202,6 +209,20 @@ def route_invocation(
         }
 
     lowered = stripped.lower()
+    if re.search(
+        r"\b(?:do\s+not|don't|never)\s+(?:activate|use|run|invoke)\s+(?:gqg|github[\s-]+quality[\s-]+governance)\b"
+        r"|\b(?:disable|without)\s+gqg\b"
+        r"|\u0644\u0627\s+(?:\u062a\u0641\u0639\u0644|\u062a\u0634\u063a\u0644|\u062a\u0633\u062a\u062e\u062f\u0645)\s+gqg",
+        lowered,
+    ):
+        return {
+            "activated": False,
+            "reason": "Explicit negation detected; refusing activation.",
+            "mode": None,
+            "normalized_input": normalized,
+            "slash_supported": supports_slash,
+        }
+
     if lowered.startswith("/gqg") and not supports_slash:
         return {
             "activated": False,
@@ -288,8 +309,17 @@ def inspect_git_baseline(repo_path: Path) -> Dict[str, Any]:
     digest = None
     if status_lines:
         _, diff_out, _ = run_cmd(["git", "diff", "HEAD"], repo_path)
-        payload = "\n".join(status_lines) + "\n" + diff_out
-        digest = hashlib.sha256(payload.encode("utf-8", errors="replace")).hexdigest()[:16]
+        _, untracked_out, _ = run_cmd(["git", "ls-files", "--others", "--exclude-standard"], repo_path)
+        extra_chunks: List[str] = []
+        for urel in sorted(untracked_out.splitlines()):
+            upath = repo_path / urel.strip()
+            if upath.is_file():
+                try:
+                    extra_chunks.append(f"UNTRACKED:{urel}:{sha256_bytes(upath.read_bytes())}")
+                except OSError:
+                    extra_chunks.append(f"UNTRACKED:{urel}:UNREADABLE")
+        payload = "\n".join(status_lines) + "\n" + diff_out + "\n" + "\n".join(extra_chunks)
+        digest = hashlib.sha256(payload.encode("utf-8", errors="replace")).hexdigest()
 
     return {
         "is_git_repo": True,
@@ -394,14 +424,15 @@ def scan_secrets_and_injections(repo_path: Path, ignore_dirs: List[str]) -> Dict
     files = _collect_repo_files(repo_path, ignore_dirs)
     secret_findings: List[Dict[str, Any]] = []
     injection_findings: List[Dict[str, Any]] = []
+    is_gqg_self = (repo_path / "SKILL.md").exists() and (repo_path / "quality-gates" / "gates.json").exists()
 
     skip_ext = {".zip", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".pdf"}
     for fpath in files:
         if fpath.suffix.lower() in skip_ext:
             continue
         rel = fpath.relative_to(repo_path).as_posix()
-        # Skip test files and self-scanner definitions when scanning GQG itself
-        if rel in {"scripts/gqg.py"} or rel.startswith("tests/"):
+        # Only skip GQG's own pattern definitions and self-test fixtures when auditing GQG itself
+        if is_gqg_self and (rel == "scripts/gqg.py" or rel.startswith("tests/")):
             continue
         try:
             content = read_text(fpath)
@@ -501,13 +532,74 @@ def audit_github_workflows(repo_path: Path) -> Dict[str, Any]:
             except Exception as exc:  # noqa: BLE001
                 findings.append({"severity": "critical", "file": rel, "rule": f"yaml-parse-error:{exc}"})
         else:
-            # Fallback heuristic check when PyYAML is unavailable
-            if "permissions:" not in raw:
-                findings.append({"severity": "medium", "file": rel, "rule": "missing-permissions"})
-            if "timeout-minutes:" not in raw:
-                findings.append({"severity": "medium", "file": rel, "rule": "missing-timeout"})
-            if "continue-on-error: true" in raw:
-                findings.append({"severity": "high", "file": rel, "rule": "continue-on-error"})
+            # Pure-stdlib heuristic fallback with syntax sanity and job-level parity when PyYAML is unavailable
+            if not raw.strip():
+                findings.append({"severity": "critical", "file": rel, "rule": "yaml-parse-error:empty-file"})
+                continue
+            if "\t" in raw:
+                findings.append({"severity": "critical", "file": rel, "rule": "yaml-parse-error:tab-indentation"})
+            # Basic bracket balance check outside comments/single-quoted strings
+            open_sq, open_cu = 0, 0
+            for ln in raw.splitlines():
+                stripped_ln = ln.split("#", 1)[0]
+                open_sq += stripped_ln.count("[") - stripped_ln.count("]")
+                open_cu += stripped_ln.count("{") - stripped_ln.count("}")
+                if open_sq < 0 or open_cu < 0:
+                    break
+            if open_sq != 0 or open_cu != 0:
+                findings.append({"severity": "critical", "file": rel, "rule": "yaml-parse-error:unbalanced-brackets"})
+            if not re.search(r"^jobs\s*:", raw, flags=re.MULTILINE):
+                findings.append({"severity": "high", "file": rel, "rule": "missing-jobs"})
+            if not re.search(r"^on\s*:", raw, flags=re.MULTILINE):
+                findings.append({"severity": "high", "file": rel, "rule": "missing-on-trigger"})
+
+            if not re.search(r"^permissions\s*:", raw, flags=re.MULTILINE):
+                findings.append({"severity": "medium", "file": rel, "rule": "missing-top-level-permissions"})
+            elif re.search(r"^permissions\s*:\s*write-all\b", raw, flags=re.MULTILINE):
+                findings.append({"severity": "critical", "file": rel, "rule": "excessive-write-all-permissions"})
+            if not re.search(r"^concurrency\s*:", raw, flags=re.MULTILINE):
+                findings.append({"severity": "low", "file": rel, "rule": "missing-concurrency"})
+            if "pull_request_target" in raw and "github.event.pull_request.head" in raw:
+                findings.append({"severity": "critical", "file": rel, "rule": "pull_request_target-pr-checkout"})
+
+            current_job = "workflow"
+            in_jobs = False
+            in_run_block = False
+            run_indent = 0
+            job_has_timeout: Dict[str, bool] = {}
+            for line in raw.splitlines():
+                if not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                indent = len(line) - len(line.lstrip(" "))
+                if in_run_block and indent <= run_indent and not re.match(r"^\s*-\s+run\s*:", line):
+                    in_run_block = False
+                if re.match(r"^jobs\s*:", line):
+                    in_jobs = True
+                    continue
+                if in_jobs:
+                    if indent == 0:
+                        in_jobs = False
+                    else:
+                        jm = re.match(r"^  ([A-Za-z0-9_-]+)\s*:", line)
+                        if jm:
+                            current_job = jm.group(1)
+                            job_has_timeout.setdefault(current_job, False)
+                        if re.match(r"^\s+timeout-minutes\s*:", line):
+                            job_has_timeout[current_job] = True
+                if re.match(r"^\s*(?:-\s*)?run\s*:\s*[|>]", line):
+                    in_run_block = True
+                    run_indent = indent
+                if re.search(r"continue-on-error\s*:\s*true\b", line):
+                    findings.append({"severity": "high", "file": rel, "rule": f"continue-on-error:{current_job}"})
+                if re.search(r"\$\{\{\s*github\.event\.(?:issue|pull_request|comment|head_ref)", line) and ("run:" in line or in_run_block):
+                    findings.append({"severity": "critical", "file": rel, "rule": f"script-injection:{current_job}"})
+                if "|| true" in line:
+                    findings.append({"severity": "high", "file": rel, "rule": f"masked-exit-code:{current_job}"})
+
+            for jid, has_to in job_has_timeout.items():
+                if not has_to:
+                    findings.append({"severity": "medium", "file": rel, "rule": f"missing-timeout:{jid}"})
+
             for match in re.finditer(r"uses:\s*([^\s#]+)", raw):
                 uses = match.group(1)
                 if "@" in uses and not uses.startswith("./"):
@@ -680,7 +772,7 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         skill_root / "README.md",
         skill_root / "CHANGELOG.md",
     ]
-    for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers", "docs"]:
+    for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers"]:
         p = skill_root / folder
         if p.is_dir():
             for f in p.rglob("*"):
@@ -812,8 +904,7 @@ def sync_adapters(skill_root: Path, check_only: bool = False) -> Dict[str, Any]:
         if existing != content:
             drifted.append(rel)
             if not check_only:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(content, encoding="utf-8", newline="\n")
+                write_lf_text(target, content)
                 updated.append(rel)
 
     return {
@@ -896,24 +987,36 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
             "file_count": len(entries_meta),
             "files": entries_meta,
         }
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+        write_lf_text(manifest_path, json.dumps(manifest, indent=2) + "\n")
 
         archive_sha = sha256_bytes(archive_path.read_bytes())
         manifest_sha = sha256_bytes(manifest_path.read_bytes())
         sums_content = f"{archive_sha}  {archive_name}\n{manifest_sha}  manifest.json\n"
-        sums_path.write_text(sums_content, encoding="utf-8", newline="\n")
+        write_lf_text(sums_path, sums_content)
 
-    # Verify archive safety, parity, and SHA256SUMS
+    # Verify archive safety, manifest validity, source-to-package parity, and SHA256SUMS
     errors: List[str] = []
     if not archive_path.exists() or not manifest_path.exists() or not sums_path.exists():
         return {"ok": False, "errors": ["Missing dist artifacts (zip, manifest.json, or SHA256SUMS)."]}
 
-    # Verify SHA256SUMS
+    # Verify SHA256SUMS strictly (must contain both required entries, no empty file, no traversal)
+    required_sum_targets = {archive_name, "manifest.json"}
+    seen_sum_targets: Dict[str, str] = {}
     for line in read_text(sums_path).splitlines():
         if not line.strip():
             continue
-        expected_hash, fname = line.split(None, 1)
-        fname = fname.strip()
+        parts = line.split(None, 1)
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+            errors.append(f"Malformed SHA256SUMS line: {line}")
+            continue
+        expected_hash, fname = parts[0].lower(), parts[1].strip()
+        if "/" in fname or "\\" in fname or ".." in fname:
+            errors.append(f"Unsafe checksum target path: {fname}")
+            continue
+        if fname in seen_sum_targets:
+            errors.append(f"Duplicate SHA256SUMS entry for {fname}")
+            continue
+        seen_sum_targets[fname] = expected_hash
         target = dist_dir / fname
         if not target.exists():
             errors.append(f"Checksum target missing: {fname}")
@@ -922,42 +1025,145 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
             if actual_hash != expected_hash:
                 errors.append(f"SHA-256 mismatch for {fname}: {actual_hash} != {expected_hash}")
 
+    missing_sums = sorted(required_sum_targets - set(seen_sum_targets.keys()))
+    if missing_sums:
+        errors.append(f"SHA256SUMS missing required entries: {missing_sums}")
+
     # Verify source-to-package parity & archive path safety
-    expected_map: Dict[str, str] = {}
+    expected_map: Dict[str, Tuple[str, int]] = {}
     for fpath in files:
         rel = fpath.relative_to(skill_root).as_posix()
         raw = fpath.read_bytes()
         if fpath.suffix in {".md", ".json", ".py", ".mjs", ".sh", ".yml", ".yaml", ".txt", ".mdc"} or fpath.name in {"LICENSE", "VERSION", ".continuerules"}:
             raw = raw.replace(b"\r\n", b"\n")
-        expected_map[f"{prefix}/{rel}"] = sha256_bytes(raw)
+        expected_map[f"{prefix}/{rel}"] = (sha256_bytes(raw), len(raw))
 
-    with zipfile.ZipFile(archive_path, "r") as zf:
-        actual_map: Dict[str, str] = {}
-        for info in zf.infolist():
-            if info.filename.startswith("/") or ".." in Path(info.filename).parts:
-                errors.append(f"Unsafe archive path: {info.filename}")
-            actual_map[info.filename] = sha256_bytes(zf.read(info.filename))
+    # Verify manifest.json schema and exact metadata/file parity
+    try:
+        manifest_data = read_json(manifest_path)
+    except Exception as exc:  # noqa: BLE001
+        manifest_data = None
+        errors.append(f"Invalid manifest.json: {exc}")
 
-        if set(actual_map.keys()) != set(expected_map.keys()):
-            missing = sorted(set(expected_map.keys()) - set(actual_map.keys()))
-            extra = sorted(set(actual_map.keys()) - set(expected_map.keys()))
-            if missing:
-                errors.append(f"Archive missing source files: {missing[:5]}")
-            if extra:
-                errors.append(f"Archive has stale/extra files: {extra[:5]}")
+    if not isinstance(manifest_data, dict):
+        errors.append("manifest.json root must be a JSON object.")
+    else:
+        if manifest_data.get("name") != "github-quality-governance":
+            errors.append(f"manifest.json name mismatch: {manifest_data.get('name')}")
+        if manifest_data.get("version") != version:
+            errors.append(f"manifest.json version mismatch: {manifest_data.get('version')} != {version}")
+        if manifest_data.get("archive") != archive_name:
+            errors.append(f"manifest.json archive mismatch: {manifest_data.get('archive')} != {archive_name}")
+        m_files = manifest_data.get("files")
+        if not isinstance(m_files, list) or manifest_data.get("file_count") != len(expected_map) or len(m_files) != len(expected_map):
+            errors.append("manifest.json file_count or files list length mismatch.")
         else:
-            for k, exp_h in expected_map.items():
-                if actual_map[k] != exp_h:
-                    errors.append(f"Parity content mismatch for {k}")
+            seen_manifest_paths: set[str] = set()
+            for entry in m_files:
+                if not isinstance(entry, dict) or not {"path", "sha256", "size"}.issubset(entry.keys()):
+                    errors.append("manifest.json entry missing path/sha256/size.")
+                    break
+                epath = entry["path"]
+                if epath in seen_manifest_paths:
+                    errors.append(f"Duplicate manifest.json entry: {epath}")
+                    break
+                seen_manifest_paths.add(epath)
+                if epath not in expected_map:
+                    errors.append(f"Unexpected manifest.json path: {epath}")
+                else:
+                    exp_sha, exp_size = expected_map[epath]
+                    if entry["sha256"] != exp_sha or entry["size"] != exp_size:
+                        errors.append(f"manifest.json metadata mismatch for {epath}")
+
+    try:
+        with zipfile.ZipFile(archive_path, "r") as zf:
+            actual_map: Dict[str, Tuple[str, int]] = {}
+            for info in zf.infolist():
+                if info.filename.startswith("/") or ".." in Path(info.filename).parts:
+                    errors.append(f"Unsafe archive path: {info.filename}")
+                if info.filename in actual_map:
+                    errors.append(f"Duplicate archive entry: {info.filename}")
+                data = zf.read(info.filename)
+                actual_map[info.filename] = (sha256_bytes(data), len(data))
+
+            if set(actual_map.keys()) != set(expected_map.keys()):
+                missing = sorted(set(expected_map.keys()) - set(actual_map.keys()))
+                extra = sorted(set(actual_map.keys()) - set(expected_map.keys()))
+                if missing:
+                    errors.append(f"Archive missing source files: {missing[:5]}")
+                if extra:
+                    errors.append(f"Archive has stale/extra files: {extra[:5]}")
+            else:
+                for k, exp_meta in expected_map.items():
+                    if actual_map[k] != exp_meta:
+                        errors.append(f"Parity content mismatch for {k}")
+    except (zipfile.BadZipFile, EOFError, OSError) as exc:
+        errors.append(f"Corrupt or unreadable archive: {exc}")
 
     return {
         "ok": len(errors) == 0,
         "version": version,
         "archive": str(archive_path),
         "file_count": len(files),
-        "archive_sha256": sha256_bytes(archive_path.read_bytes()),
+        "archive_sha256": sha256_bytes(archive_path.read_bytes()) if archive_path.exists() else None,
         "errors": errors,
     }
+
+
+def _parse_unittest_output(combined: str, rc: int) -> Dict[str, int]:
+    ran_m = re.search(r"Ran\s+(\d+)\s+test", combined)
+    total = int(ran_m.group(1)) if ran_m else 0
+    fail_m = re.search(r"failures=(\d+)", combined)
+    err_m = re.search(r"errors=(\d+)", combined)
+    skip_m = re.search(r"skipped=(\d+)", combined)
+    xfail_m = re.search(r"expected failures=(\d+)", combined)
+    unexp_m = re.search(r"unexpected successes=(\d+)", combined)
+
+    failures = int(fail_m.group(1)) if fail_m else 0
+    errors = int(err_m.group(1)) if err_m else 0
+    skipped = int(skip_m.group(1)) if skip_m else 0
+    xfail = int(xfail_m.group(1)) if xfail_m else 0
+    unexpected_success = int(unexp_m.group(1)) if unexp_m else 0
+
+    failed_total = failures + errors + unexpected_success
+    if rc != 0 and failed_total == 0:
+        failed_total = max(1, total)
+
+    passed = max(0, total - failed_total - skipped - xfail)
+    return {
+        "total": total,
+        "passed": passed,
+        "failed": failed_total,
+        "skipped": skipped,
+    }
+
+
+def _check_code_integrity(repo_path: Path, ignore_dirs: List[str], skill_val: Optional[Dict[str, Any]]) -> Tuple[str, str, List[Dict[str, Any]]]:
+    cmds: List[Dict[str, Any]] = []
+    errors: List[str] = []
+    if skill_val and not skill_val["valid"]:
+        errors.extend(skill_val["errors"])
+
+    repo_files = _collect_repo_files(repo_path, ignore_dirs)
+    py_files = [f for f in repo_files if f.suffix == ".py"]
+    json_files = [f for f in repo_files if f.suffix == ".json"]
+
+    for jf in json_files:
+        try:
+            json.loads(read_text(jf))
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"Invalid JSON in {jf.relative_to(repo_path).as_posix()}: {exc}")
+
+    for pf in py_files:
+        rc, _, err = run_cmd([sys.executable, "-m", "py_compile", str(pf)], repo_path, timeout=30)
+        if rc != 0:
+            errors.append(f"Python syntax error in {pf.relative_to(repo_path).as_posix()}: {err.strip()}")
+    if py_files:
+        cmds.append({"command": f"python -m py_compile ({len(py_files)} files)", "exit_code": 0 if not errors else 1})
+
+    if errors:
+        return "FAIL", "; ".join(errors[:5]), cmds
+    return "PASS", f"Syntax and structural checks passed ({len(py_files)} Python, {len(json_files)} JSON files).", cmds
 
 
 def evaluate_gates(
@@ -985,40 +1191,64 @@ def evaluate_gates(
     is_self = (repo_path / "SKILL.md").exists() and (repo_path / "quality-gates" / "gates.json").exists()
     skill_val = validate_skill(repo_path, strict=True) if (repo_path / "SKILL.md").exists() else None
 
-    g03_status = "PASS"
-    g03_summary = "Basic structural inspection passed."
-    if skill_val and not skill_val["valid"]:
-        g03_status = "FAIL"
-        g03_summary = "; ".join(skill_val["errors"])
+    g03_status, g03_summary, g03_cmds = _check_code_integrity(repo_path, profiles_cfg["ignore_directories"], skill_val)
+    executed_commands.extend(g03_cmds)
 
     g04_status = "NOT RUN"
     g04_summary = "Tests not executed in read-only audit."
-    if run_tests:
+    if run_tests and mode != "GQG Audit":
         if is_self or (repo_path / "tests").is_dir():
             rc, out, err = run_cmd([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], repo_path, timeout=180)
             executed_commands.append({"command": "python -m unittest discover -s tests -p test_*.py", "exit_code": rc})
-            combined = out + "\n" + err
-            m = re.search(r"Ran\s+(\d+)\s+test", combined)
-            count = int(m.group(1)) if m else 0
-            if rc == 0 and count > 0:
-                passed_tests = count
-                g04_status = "PASS"
-                g04_summary = f"All {count} unittest cases passed."
-            elif rc == 0 and count == 0:
-                g04_status = "WARNING"
-                g04_summary = "No tests discovered."
-            else:
-                failed_tests = max(1, count)
+            parsed_tests = _parse_unittest_output(out + "\n" + err, rc)
+            passed_tests = parsed_tests["passed"]
+            failed_tests = parsed_tests["failed"]
+            skipped_tests = parsed_tests["skipped"]
+            if failed_tests > 0:
                 g04_status = "FAIL"
-                g04_summary = "One or more tests failed."
+                g04_summary = f"{failed_tests} test(s) failed ({passed_tests} passed, {skipped_tests} skipped)."
+            elif passed_tests == 0 and skipped_tests > 0:
+                g04_status = "BLOCKED"
+                g04_summary = f"All {skipped_tests} test(s) were skipped; skipped tests cannot pass G04."
+                blocked_checks += 1
+            elif parsed_tests["total"] == 0:
+                g04_status = "BLOCKED"
+                g04_summary = "No automated tests discovered in tests/."
+                blocked_checks += 1
+            elif skipped_tests > 0:
+                g04_status = "WARNING"
+                g04_summary = f"{passed_tests} test(s) passed, {skipped_tests} skipped."
+            else:
+                g04_status = "PASS"
+                g04_summary = f"All {passed_tests} unittest cases passed."
         else:
             g04_status = "BLOCKED"
             g04_summary = "No automated test runner detected or configured."
             blocked_checks += 1
 
-    g05_status = "PASS" if (sec["clean"] and wf_audit["status"] in {"PASS", "NOT APPLICABLE"}) else (
-        "WARNING" if (sec["clean"] and wf_audit["status"] == "WARNING") else "FAIL"
-    )
+    dep_note = "Zero third-party dependencies (self)" if is_self else "Dependency CVE scanner not executed"
+    if not sec["clean"] or wf_audit["status"] == "FAIL":
+        g05_status = "FAIL"
+    elif wf_audit["status"] == "WARNING":
+        g05_status = "WARNING"
+    else:
+        g05_status = "PASS"
+
+    g06_status = "NOT RUN"
+    g06_summary = "Build and runtime smoke validation not executed."
+    if is_self:
+        rc_cli, _, _ = run_cmd([sys.executable, str(repo_path / "scripts" / "gqg.py"), "--help"], repo_path, timeout=30)
+        executed_commands.append({"command": "python scripts/gqg.py --help", "exit_code": rc_cli})
+        g06_status = "PASS" if rc_cli == 0 else "FAIL"
+        g06_summary = "Pure-Python CLI smoke check passed." if rc_cli == 0 else "CLI smoke check failed."
+    elif run_tests and mode != "GQG Audit":
+        has_py = any(f.suffix == ".py" for f in _collect_repo_files(repo_path, profiles_cfg["ignore_directories"]))
+        if "python" in profiles or (profiles == ["generic"] and has_py):
+            g06_status = "PASS" if g03_status == "PASS" else "FAIL"
+            g06_summary = "Python bytecode compilation succeeded." if g06_status == "PASS" else "Python compilation failed."
+        elif profiles == ["generic"] or profiles == ["documentation"]:
+            g06_status = "NOT APPLICABLE"
+            g06_summary = "No compiled or bundled build target detected."
 
     g07_status = "NOT APPLICABLE"
     g07_summary = "No distribution packaging detected."
@@ -1031,11 +1261,15 @@ def evaluate_gates(
 
     g08_status = "PASS" if (discovery["has_readme"] and (skill_val is None or skill_val["valid"])) else "WARNING"
 
-    local_blocking = [g03_status, g04_status, g05_status, g07_status]
-    if "FAIL" in local_blocking:
+    local_gate_statuses = [g03_status, g04_status, g05_status, g06_status, g07_status, g08_status]
+    if "FAIL" in local_gate_statuses:
         g09_status = "FAIL"
-    elif "BLOCKED" in local_blocking or "NOT RUN" in local_blocking:
-        g09_status = "BLOCKED" if "BLOCKED" in local_blocking else "NOT RUN"
+    elif "BLOCKED" in local_gate_statuses:
+        g09_status = "BLOCKED"
+    elif "NOT RUN" in local_gate_statuses:
+        g09_status = "NOT RUN"
+    elif "WARNING" in local_gate_statuses:
+        g09_status = "WARNING"
     else:
         g09_status = "PASS"
 
@@ -1044,8 +1278,8 @@ def evaluate_gates(
         {"id": "G02", "name": "Requirements and Scope Validation", "status": "PASS", "summary": f"Operating mode: {mode}"},
         {"id": "G03", "name": "Code and Change Integrity", "status": g03_status, "summary": g03_summary},
         {"id": "G04", "name": "Functional and Automated Testing", "status": g04_status, "summary": g04_summary},
-        {"id": "G05", "name": "Security and Dependency Validation", "status": g05_status, "summary": f"Secrets={len(sec['secret_findings'])}, WorkflowFindings={len(wf_audit.get('findings', []))}"},
-        {"id": "G06", "name": "Build and Runtime Validation", "status": "PASS" if is_self else "NOT RUN", "summary": "Pure-Python CLI validated locally." if is_self else "Runtime build not executed."},
+        {"id": "G05", "name": "Security and Dependency Validation", "status": g05_status, "summary": f"Secrets={len(sec['secret_findings'])}, WorkflowFindings={len(wf_audit.get('findings', []))}, {dep_note}"},
+        {"id": "G06", "name": "Build and Runtime Validation", "status": g06_status, "summary": g06_summary},
         {"id": "G07", "name": "Package and Artifact Integrity", "status": g07_status, "summary": g07_summary},
         {"id": "G08", "name": "Documentation and Version Consistency", "status": g08_status, "summary": "Docs and version consistency checked."},
         {"id": "G09", "name": "Local Pre-Push Readiness", "status": g09_status, "summary": "Evaluated from G01-G08."},
@@ -1056,12 +1290,12 @@ def evaluate_gates(
 
     if "FAIL" in [g["status"] for g in gates]:
         readiness = "NOT READY"
+    elif "BLOCKED" in [g["status"] for g in gates]:
+        readiness = "BLOCKED"
     elif g09_status == "PASS" and not git_info["dirty"]:
         readiness = "READY FOR PUSH"
     elif g09_status == "PASS":
         readiness = "READY FOR LOCAL COMMIT"
-    elif "BLOCKED" in [g["status"] for g in gates]:
-        readiness = "BLOCKED"
     else:
         readiness = "PARTIALLY VERIFIED"
 
