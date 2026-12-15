@@ -15,4 +15,4 @@ Use this guide when working with any coding agent that can read project files an
    ```bash
    python scripts/quality-check.py
    ```
-5. Announce: Skill (`GitHub Quality Governance (GQG) v1.0.0`), Operating Mode, and Target Scope, and respond in the user's preferred language.
+5. Announce: Skill (`GitHub Quality Governance (GQG) v1.0.1`), Operating Mode, and Target Scope, and respond in the user's preferred language.

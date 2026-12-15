@@ -55,6 +55,13 @@ class TestSkillAndPolicy(unittest.TestCase):
             content = (REPO_ROOT / rel).read_text(encoding="utf-8")
             self.assertIsNone(arabic_re.search(content), f"Non-English text in {rel}")
 
+    def test_docs_index_supports_arabic_and_english_toggle(self) -> None:
+        index_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('dir="rtl"', index_html)
+        self.assertIn('lang="ar"', index_html)
+        self.assertIn("GitHub Quality Governance", index_html)
+        self.assertRegex(index_html, re.compile(r"[\u0600-\u06FF]"))
+
 
 if __name__ == "__main__":
     unittest.main()

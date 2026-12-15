@@ -77,6 +77,49 @@ class TestSecurityAndActions(unittest.TestCase):
             self.assertEqual(audit["status"], "PASS")
             self.assertEqual(audit["findings"], [])
 
+    def test_insecure_workflow_flagged_without_pyyaml(self) -> None:
+        orig_yaml = sys.modules.get("yaml")
+        sys.modules["yaml"] = None  # type: ignore[assignment]
+        try:
+            self.test_insecure_workflow_flagged()
+        finally:
+            if orig_yaml is not None:
+                sys.modules["yaml"] = orig_yaml
+            else:
+                sys.modules.pop("yaml", None)
+
+    def test_invalid_yaml_flagged_without_pyyaml(self) -> None:
+        orig_yaml = sys.modules.get("yaml")
+        sys.modules["yaml"] = None  # type: ignore[assignment]
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                wf_dir = root / ".github" / "workflows"
+                wf_dir.mkdir(parents=True)
+                (wf_dir / "broken.yml").write_text("name: Broken\non: [push\njobs:\n\tbad: true\n", encoding="utf-8")
+                audit = gqg.audit_github_workflows(root)
+                self.assertEqual(audit["status"], "FAIL")
+        finally:
+            if orig_yaml is not None:
+                sys.modules["yaml"] = orig_yaml
+            else:
+                sys.modules.pop("yaml", None)
+
+    def test_external_repo_tests_secret_is_not_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests_dir = root / "tests"
+            tests_dir.mkdir()
+            fake_gh = "ghp_" + "Z" * 36
+            (tests_dir / "test_leak.py").write_text(f'KEY = "{fake_gh}"\n', encoding="utf-8")
+            sec = gqg.scan_secrets_and_injections(root, [])
+            self.assertFalse(sec["clean"])
+            self.assertEqual(len(sec["secret_findings"]), 1)
+
+    def test_ci_template_fails_until_configured(self) -> None:
+        tpl = (REPO_ROOT / "templates" / "ci-quality-gate.yml").read_text(encoding="utf-8")
+        self.assertIn("exit 1", tpl)
+
 
 if __name__ == "__main__":
     unittest.main()

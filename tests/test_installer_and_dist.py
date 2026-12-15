@@ -88,6 +88,43 @@ class TestInstallerAndDist(unittest.TestCase):
             with self.assertRaises(ValueError):
                 install.install_skill(platform="agents", scope="project", project_root=proj, from_zip=bad_zip)
 
+    def test_p0_02_empty_manifest_and_empty_checksums_fail(self) -> None:
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = Path(tmp) / "gqg_copy"
+            shutil.copytree(REPO_ROOT, clone, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            gqg.build_dist(clone, verify=False)
+            (clone / "dist" / "manifest.json").write_text("{}\n", encoding="utf-8")
+            (clone / "dist" / "SHA256SUMS").write_text("", encoding="utf-8")
+            res = gqg.build_dist(clone, verify=True)
+            self.assertFalse(res["ok"])
+            self.assertGreaterEqual(len(res["errors"]), 2)
+
+            (clone / "dist" / f"github-quality-governance-{gqg.get_gqg_version(clone)}.zip").write_bytes(b"not-a-zip")
+            res_corrupt = gqg.build_dist(clone, verify=True)
+            self.assertFalse(res_corrupt["ok"])
+
+    def test_p0_04_failed_forced_upgrade_preserves_existing_install(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "target_repo"
+            proj.mkdir()
+            res = install.install_skill(platform="agents", scope="project", project_root=proj)
+            self.assertTrue(res["verified"])
+            dest = Path(res["path"])
+            marker = dest / "SKILL.md"
+            original_content = marker.read_text(encoding="utf-8")
+
+            with self.assertRaises(FileNotFoundError):
+                install.install_skill(
+                    platform="agents",
+                    scope="project",
+                    project_root=proj,
+                    from_zip=Path(tmp) / "missing.zip",
+                    force=True,
+                )
+            self.assertTrue(dest.exists())
+            self.assertEqual(marker.read_text(encoding="utf-8"), original_content)
+
 
 if __name__ == "__main__":
     unittest.main()
