@@ -58,7 +58,7 @@ See the live generated table in [compatibility/MATRIX.md](compatibility/MATRIX.m
 
 ## 7. Installation
 
-Requires Python 3.9+ and Git (no administrator privileges required).
+Requires Python 3.11+ and Git (no administrator privileges required).
 
 ```bash
 # Project-level native Agent Skills install

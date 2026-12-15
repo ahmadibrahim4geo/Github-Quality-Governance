@@ -2,7 +2,7 @@
 """
 GitHub Quality Governance (GQG) - Unified Deterministic CLI Engine.
 
-Zero-dependency Python 3.9+ engine implementing:
+Zero-dependency Python 3.11+ engine implementing:
 - Invocation matching, normalization, and untrusted-context filtering
 - Project discovery and multi-profile selection
 - Security, secret, prompt-injection, and GitHub Actions workflow audits
@@ -121,7 +121,7 @@ MODE_KEYWORDS = {
 
 
 def write_lf_text(path: Path, text: str) -> None:
-    """Write UTF-8 text with LF line endings (compatible with Python 3.9+)."""
+    """Write UTF-8 text with LF line endings cleanly across OSes."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)

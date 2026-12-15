@@ -49,7 +49,7 @@
         "terminal": true,
         "git_github": true
       },
-      "permission_requirements": "Read/write project files and run Python 3.9+ / Git commands",
+      "permission_requirements": "Read/write project files and run Python 3.11+ / Git commands",
       "known_limitations": "Requires manual or AGENTS.md-guided skill discovery; no native slash command.",
       "test_evidence": "Verified via automated unittest suite executing CLI discovery, gate evaluation, and local runner in isolated temp repos (2026-12-15).",
       "last_verification_date": "2026-12-15",
@@ -60,7 +60,7 @@
       "platform_name": "GQG Python Skill Loader (Custom Python Agents)",
       "category": "Framework",
       "official_documentation": "integrations/frameworks.md",
-      "supported_versions": "Python 3.9+",
+      "supported_versions": "Python 3.11+",
       "integration_method": "Zero-dependency Python loader (integrations/python/gqg_skill_loader.py) + subprocess/tool binding",
       "installation_location": "Import integrations/python/gqg_skill_loader.py or load SKILL.md as system prompt",
       "invocation_method": "Programmatic invocation router (parse_invocation) + CLI execution",
@@ -94,7 +94,7 @@
         "git_github": true
       },
       "permission_requirements": "Node.js file/process permissions",
-      "known_limitations": "Requires Node.js runtime and Python 3.9+ to execute CLI commands.",
+      "known_limitations": "Requires Node.js runtime and Python 3.11+ to execute CLI commands.",
       "test_evidence": "Verified integrations/js/gqg-skill-loader.mjs invocation parsing, false-positive guard, and loader output via Node in unittest (2026-12-15).",
       "last_verification_date": "2026-12-15",
       "classification": "Adapter — Verified"

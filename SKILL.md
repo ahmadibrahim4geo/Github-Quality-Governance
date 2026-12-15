@@ -10,7 +10,7 @@ license: MIT
 compatibility: >-
   Platform-agnostic and model-agnostic. Works natively with Agent Skills hosts or
   via adapters, generic repo instructions, and prompt fallback. Core automation
-  requires Python 3.9+ and Git; GitHub features require GitHub CLI or API access
+  requires Python 3.11+ and Git; GitHub features require GitHub CLI or API access
   when online.
 metadata:
   author: Ahmad Ibrahim
