@@ -90,8 +90,14 @@ def resolve_target_dir(
 
 def _backup_existing(target: Path, backup_root: Path) -> Path:
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    backup_dir = backup_root / f"{target.name}.backup.{stamp}"
-    backup_dir.parent.mkdir(parents=True, exist_ok=True)
+    backup_root.mkdir(parents=True, exist_ok=True)
+    counter = 0
+    while True:
+        suffix = f".{counter}" if counter else ""
+        backup_dir = backup_root / f"{target.name}.backup.{stamp}{suffix}"
+        if not backup_dir.exists():
+            break
+        counter += 1
     shutil.copytree(target, backup_dir)
     return backup_dir
 
@@ -173,18 +179,40 @@ def install_skill(
     backup_root = dest.parent / ".gqg-backups"
     backup_created: Optional[Path] = None
 
-    if dest.exists():
-        if not force:
-            raise FileExistsError(
-                f"Destination already exists: {dest}. Re-run with --force (creates backup) or use uninstall."
-            )
-        backup_created = _backup_existing(dest, backup_root)
-        shutil.rmtree(dest)
+    if dest.exists() and not force:
+        raise FileExistsError(
+            f"Destination already exists: {dest}. Re-run with --force (creates backup) or use uninstall."
+        )
 
-    if from_zip:
-        _extract_from_zip(from_zip.resolve(), dest, expected_sha256=expected_sha256)
-    else:
-        _copy_from_source(source_dir.resolve(), dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    stage_parent = Path(tempfile.mkdtemp(prefix=".gqg-stage-", dir=str(dest.parent)))
+    staged_dest = stage_parent / SKILL_NAME
+
+    try:
+        # 1. Stage and verify new version BEFORE touching any existing installation
+        if from_zip:
+            _extract_from_zip(from_zip.resolve(), staged_dest, expected_sha256=expected_sha256)
+        else:
+            _copy_from_source(source_dir.resolve(), staged_dest)
+
+        staged_check = verify_installation(staged_dest)
+        if not staged_check["verified"]:
+            raise RuntimeError(f"Staged installation failed verification: missing {staged_check['missing']}")
+
+        # 2. Backup existing install and perform swap with automatic rollback on failure
+        if dest.exists():
+            backup_created = _backup_existing(dest, backup_root)
+            shutil.rmtree(dest)
+
+        try:
+            shutil.move(str(staged_dest), str(dest))
+        except Exception:
+            if backup_created and backup_created.exists() and not dest.exists():
+                shutil.copytree(backup_created, dest)
+            raise
+    finally:
+        if stage_parent.exists():
+            shutil.rmtree(stage_parent, ignore_errors=True)
 
     check = verify_installation(dest)
     check["backup_path"] = str(backup_created) if backup_created else None

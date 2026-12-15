@@ -4,6 +4,15 @@ All notable changes to **GitHub Quality Governance (GQG)** are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-15
+
+### Fixed
+- **P0-01 (`G03`/`G04`/`G06`/`G09` False Positives):** Added structured `unittest` parsing separating `passed`, `failed`, `errors`, and `skipped` (all-skipped suites now block `G04` instead of passing); added real `py_compile` and JSON syntax checks in `G03` and `G06` runtime verification; required all applicable local gates (`G01`–`G08`) in `G09`.
+- **P0-02 (`dist/` Manifest & Checksum Integrity):** `build_dist --verify` now strictly validates `manifest.json` structure/version/entries and enforces both mandatory entries in `SHA256SUMS` while catching corrupt ZIPs.
+- **P0-03 (Safe CI Template Default):** Updated `templates/ci-quality-gate.yml` to fail explicitly (`exit 1`) until configured with project-native checks.
+- **P0-04 (Atomic Installer Upgrade):** `installers/install.py` now stages and verifies new installations in an isolated temporary directory before backing up and swapping the live destination, with collision-safe backup naming and automatic rollback on swap errors.
+- **P1 Security, Parsing, Compatibility & Python 3.9 Support:** Added negation guards (`Do not activate GQG`) to invocation routing; fixed `scan_secrets_and_injections` so external repositories' `tests/` directories are scanned; strengthened stdlib YAML syntax checks (`tabs`, unbalanced brackets, missing `jobs`/`on`, multiline `run: |`); replaced Python 3.10-only `Path.write_text(newline=...)` with Python 3.9-compatible helper; computed full 64-char SHA-256 `working_tree_digest` including untracked files; aligned `compatibility/registry.json` to distinguish verified GQG loaders from untested third-party frameworks; added Python `3.9` to CI matrix; and added bilingual Arabic/English showcase support in `docs/` with explicit policy carving.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

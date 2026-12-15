@@ -1,6 +1,6 @@
 {
   "name": "github-quality-governance",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MCP resource and prompt descriptor for GitHub Quality Governance (GQG)",
   "resources": [
     {

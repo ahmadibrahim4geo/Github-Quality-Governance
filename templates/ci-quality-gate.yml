@@ -25,4 +25,5 @@ jobs:
 
       - name: Run project quality checks
         run: |
-          echo "Replace with project-native lint, typecheck, test, and build commands."
+          echo "::error::Unconfigured GQG CI template. Replace this step with project-native lint, typecheck, test, and build commands."
+          exit 1

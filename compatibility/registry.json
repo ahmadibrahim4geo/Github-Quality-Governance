@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "last_updated": "2026-12-15",
   "classifications": [
     "Native — Verified",
@@ -57,7 +57,7 @@
     },
     {
       "id": "python-custom-agents",
-      "platform_name": "Custom Python Agents & Frameworks (LangChain, LangGraph, CrewAI, AutoGen, PydanticAI, Agno, LlamaIndex, Haystack)",
+      "platform_name": "GQG Python Skill Loader (Custom Python Agents)",
       "category": "Framework",
       "official_documentation": "integrations/frameworks.md",
       "supported_versions": "Python 3.9+",
@@ -71,19 +71,19 @@
         "terminal": true,
         "git_github": true
       },
-      "permission_requirements": "Host framework must expose file/shell tools for full execution; otherwise advisory only.",
-      "known_limitations": "Framework-specific wrappers are integration patterns; verified on Python loader module without third-party framework runtime installed.",
+      "permission_requirements": "Host application must expose file/shell tools for full execution; otherwise advisory only.",
+      "known_limitations": "Verifies the GQG Python loader module itself, not third-party orchestration frameworks.",
       "test_evidence": "Verified integrations/python/gqg_skill_loader.py invocation parsing, mode routing, and prompt injection filtering via unittest (2026-12-15).",
       "last_verification_date": "2026-12-15",
       "classification": "Adapter — Verified"
     },
     {
       "id": "js-ts-custom-agents",
-      "platform_name": "Custom JS/TS Agents & MCP Environments",
+      "platform_name": "GQG Node.js ESM Skill Loader (Custom JS/TS Agents)",
       "category": "Framework",
       "official_documentation": "integrations/frameworks.md",
       "supported_versions": "Node.js 18+",
-      "integration_method": "Zero-dependency ESM loader (integrations/js/gqg-skill-loader.mjs) + MCP manifest",
+      "integration_method": "Zero-dependency ESM loader (integrations/js/gqg-skill-loader.mjs)",
       "installation_location": "Import integrations/js/gqg-skill-loader.mjs",
       "invocation_method": "Programmatic parseInvocation() + CLI child_process execution",
       "native_skill_support": false,
@@ -94,10 +94,32 @@
         "git_github": true
       },
       "permission_requirements": "Node.js file/process permissions",
-      "known_limitations": "Requires Node.js runtime to execute Python CLI or shell commands.",
-      "test_evidence": "Verified integrations/js/gqg-skill-loader.mjs invocation parsing, false-positive guard, and loader output via Node v26.7.0 in unittest (2026-12-15).",
+      "known_limitations": "Requires Node.js runtime and Python 3.9+ to execute CLI commands.",
+      "test_evidence": "Verified integrations/js/gqg-skill-loader.mjs invocation parsing, false-positive guard, and loader output via Node in unittest (2026-12-15).",
       "last_verification_date": "2026-12-15",
       "classification": "Adapter — Verified"
+    },
+    {
+      "id": "third-party-agent-frameworks",
+      "platform_name": "Third-Party Frameworks & MCP Hosts (LangChain, LangGraph, CrewAI, AutoGen, PydanticAI, Agno, LlamaIndex, Haystack, MCP Servers)",
+      "category": "Framework",
+      "official_documentation": "integrations/frameworks.md",
+      "supported_versions": "Framework-dependent",
+      "integration_method": "Python/ESM loader patterns + MCP resource descriptor (integrations/mcp/gqg_mcp_manifest.json)",
+      "installation_location": "Wrap GQGSkillLoader or gqg.py as framework tools/resources",
+      "invocation_method": "Host framework tool/prompt binding",
+      "native_skill_support": false,
+      "capabilities": {
+        "tool_execution": true,
+        "filesystem": true,
+        "terminal": true,
+        "git_github": true
+      },
+      "permission_requirements": "Host framework must enable file and shell tools; gqg_mcp_manifest.json is a resource descriptor, not a running MCP server.",
+      "known_limitations": "Integration patterns documented; live framework runtimes and standalone MCP server execution not tested in this environment.",
+      "test_evidence": "Underlying Python/ESM loaders tested locally; third-party framework wrappers untested live.",
+      "last_verification_date": "2026-12-15",
+      "classification": "Documented but Untested"
     },
     {
       "id": "openai-codex",
@@ -172,7 +194,7 @@
       "official_documentation": "https://docs.anthropic.com/",
       "supported_versions": "Claude Desktop (Skills/MCP) & Claude Agent SDK",
       "integration_method": "Native Skills ZIP upload (Claude Desktop) or Python/TS Agent SDK loader",
-      "installation_location": "dist/github-quality-governance-1.0.0.zip or SDK system prompt",
+      "installation_location": "dist/github-quality-governance-1.0.1.zip or SDK system prompt",
       "invocation_method": "Natural-language GQG trigger or SDK tool routing",
       "native_skill_support": true,
       "capabilities": {

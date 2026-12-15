@@ -4,7 +4,7 @@ globs:
 alwaysApply: false
 ---
 
-# GitHub Quality Governance (GQG) v1.0.0
+# GitHub Quality Governance (GQG) v1.0.1
 # Derived adapter — Canonical source: SKILL.md
 
 Follow `SKILL.md` and `AGENTS.md` for all Git, CI/CD, security, testing, and release tasks.

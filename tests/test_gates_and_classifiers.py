@@ -38,6 +38,56 @@ class TestGatesAndClassifiers(unittest.TestCase):
             self.assertEqual(g04["status"], "BLOCKED")
             self.assertNotEqual(report["readiness_status"], "READY FOR PUSH")
 
+    def test_p0_01_invalid_syntax_and_all_skipped_tests_cannot_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-b", "main"], cwd=str(root), capture_output=True, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(root), check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=str(root), check=True)
+            (root / "README.md").write_text("# Broken Demo\n", encoding="utf-8")
+            (root / "broken.py").write_text("def broken(:\n    pass\n", encoding="utf-8")
+            tests_dir = root / "tests"
+            tests_dir.mkdir()
+            (tests_dir / "test_skipped.py").write_text(
+                "import unittest\n"
+                "class T(unittest.TestCase):\n"
+                "    @unittest.skip('skipped deliberately')\n"
+                "    def test_skip(self):\n"
+                "        self.assertTrue(False)\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "."], cwd=str(root), check=True)
+            subprocess.run(["git", "commit", "-m", "broken"], cwd=str(root), capture_output=True, check=True)
+
+            report = gqg.evaluate_gates(root, REPO_ROOT, mode="GQG Preflight", run_tests=True)
+            g03 = next(g for g in report["gates"] if g["id"] == "G03")
+            g04 = next(g for g in report["gates"] if g["id"] == "G04")
+            g09 = next(g for g in report["gates"] if g["id"] == "G09")
+            self.assertEqual(g03["status"], "FAIL")
+            self.assertEqual(g04["status"], "BLOCKED")
+            self.assertEqual(report["test_results"]["passed"], 0)
+            self.assertEqual(report["test_results"]["skipped"], 1)
+            self.assertEqual(g09["status"], "FAIL")
+            self.assertEqual(report["readiness_status"], "NOT READY")
+
+    def test_untracked_file_changes_working_tree_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-b", "main"], cwd=str(root), capture_output=True, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(root), check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=str(root), check=True)
+            (root / "a.txt").write_text("one", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=str(root), check=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=str(root), capture_output=True, check=True)
+
+            (root / "untracked.py").write_text("v = 1\n", encoding="utf-8")
+            d1 = gqg.inspect_git_baseline(root)["working_tree_digest"]
+            (root / "untracked.py").write_text("v = 2\n", encoding="utf-8")
+            d2 = gqg.inspect_git_baseline(root)["working_tree_digest"]
+            self.assertIsNotNone(d1)
+            self.assertEqual(len(d1), 64)
+            self.assertNotEqual(d1, d2)
+
     def test_passing_synthetic_repo_and_user_files_preserved(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

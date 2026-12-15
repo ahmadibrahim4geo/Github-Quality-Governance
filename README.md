@@ -1,8 +1,12 @@
 # GitHub Quality Governance (GQG)
 
+[![CI](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Validate Locally. Integrate Safely. Deliver Reliably.**
 
-**Version:** `1.0.0` | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
+**Version:** `1.0.1` | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
 
 ---
 
@@ -65,7 +69,7 @@ python installers/install.py install --platform claude --scope user
 
 # Offline ZIP install with SHA-256 verification
 python installers/install.py install --platform agents --scope project --project-root /path/to/repo \
-  --from-zip dist/github-quality-governance-1.0.0.zip --sha256 <SHA256>
+  --from-zip dist/github-quality-governance-1.0.1.zip --sha256 <SHA256>
 
 # Upgrade (creates automatic backup), Rollback, or Uninstall
 python installers/install.py install --platform agents --scope project --project-root /path/to/repo --force
@@ -116,7 +120,7 @@ python scripts/gqg.py classify-failure "AssertionError: expected 200 got 500"
 
 - **Installer refuses to overwrite:** Pass `--force` to create a timestamped backup and upgrade cleanly.
 - **Adapter drift error (`sync-adapters --check`):** Run `python scripts/gqg.py sync-adapters` to regenerate derived adapters and `compatibility/MATRIX.md`.
-- **Distribution parity error (`build-dist --verify`):** Run `python scripts/gqg.py build-dist` to rebuild `dist/github-quality-governance-1.0.0.zip` and `SHA256SUMS`.
+- **Distribution parity error (`build-dist --verify`):** Run `python scripts/gqg.py build-dist` to rebuild `dist/github-quality-governance-1.0.1.zip` and `SHA256SUMS`.
 
 ## 13. Security
 
@@ -134,7 +138,7 @@ python scripts/gqg.py classify-failure "AssertionError: expected 200 got 500"
 ## 15. Downloads
 
 Verified release archives and checksums are generated in [dist/](dist/):
-- `dist/github-quality-governance-1.0.0.zip`
+- `dist/github-quality-governance-1.0.1.zip`
 - `dist/manifest.json`
 - `dist/SHA256SUMS`
 
