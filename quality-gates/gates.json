@@ -156,17 +156,20 @@
       "severity": "medium",
       "applicability": "Always applicable.",
       "execution_steps": [
-        "Verify version strings match across VERSION, SKILL.md, manifests, CHANGELOG.md, and docs.",
-        "Validate local relative links, CLI examples, license files, and documented limitations.",
-        "Verify compatibility claims match recorded test evidence."
+        "Verify README.md, landing index.html (protecting live web-app entrypoints), and linked multi-level HTML/CSS/JS graph.",
+        "Verify version strings match across VERSION, SKILL.md, manifests, CHANGELOG.md, READMEs, and docs without overwriting historical records.",
+        "Validate relative links, #fragment targets, exact path casing, assets, examples, and cross-language parity across supported languages.",
+        "Confirm idempotent re-sync produces zero diff and compatibility claims match recorded test evidence."
       ],
-      "pass_criteria": "Versions, links, examples, license, and compatibility claims are accurate and synchronized.",
-      "fail_criteria": "Version drift, broken internal links, fabricated platform support claims, or missing license.",
+      "pass_criteria": "README, landing page, multi-level HTML graph, translations, facts, versions, links, and assets are accurate and synchronized.",
+      "fail_criteria": "Version drift, missing landing page, broken internal links/fragments/assets, case mismatch, stale subpage/translation content, or fabricated platform support claims.",
       "required_evidence": [
         "version_parity_check",
-        "link_check_result"
+        "link_check_result",
+        "docs_graph_summary",
+        "language_parity_result"
       ],
-      "remediation": "Synchronize version metadata, repair broken links, and downgrade unverified claims.",
+      "remediation": "Run documentation sync to update README, landing index.html, linked subpages, and translations; repair broken links and re-verify.",
       "transition_rule": "Required before G09 and G11."
     },
     {
@@ -175,18 +178,18 @@
       "severity": "critical",
       "applicability": "Always applicable before pushing commits to a remote repository.",
       "execution_steps": [
-        "Verify working tree cleanliness or exact commit range to be pushed.",
-        "Run the unified local quality entry point on the exact outgoing commit/ref.",
+        "Verify Git index completeness (reject commits staging code changes while leaving affected docs unstaged) and exact commit range to be pushed.",
+        "Run the unified local quality entry point on an isolated clean export of the exact outgoing commit/ref.",
         "Verify pre-commit/pre-push hook status and user push authorization."
       ],
-      "pass_criteria": "All applicable local gates (G01-G08) are PASS on the exact outgoing commit SHA.",
-      "fail_criteria": "Any blocking local gate is FAIL, BLOCKED, or NOT RUN, or unstaged changes invalidate tested state.",
+      "pass_criteria": "All applicable local gates (G01-G08) are PASS on the exact outgoing commit SHA with synchronized docs and clean index.",
+      "fail_criteria": "Any blocking local gate is FAIL, BLOCKED, or NOT RUN, staged code lacks staged doc updates, or unstaged changes invalidate tested state.",
       "required_evidence": [
         "target_commit_sha",
         "local_runner_exit_code",
         "gate_summary"
       ],
-      "remediation": "Fix failing local gates, commit synchronized changes, and re-run preflight.",
+      "remediation": "Fix failing local gates, stage synchronized code and docs, commit, and re-run preflight.",
       "transition_rule": "Mandatory before git push (G10)."
     },
     {

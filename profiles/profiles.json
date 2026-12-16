@@ -9,7 +9,19 @@
     "dist",
     "build",
     "target",
-    ".gqg"
+    ".gqg",
+    ".agents",
+    ".claude",
+    ".cursor",
+    ".gemini",
+    ".windsurf",
+    ".opencode",
+    ".cline",
+    ".roo",
+    ".kilocode",
+    ".goose",
+    ".qwen",
+    ".kimi"
   ],
   "profiles": [
     {

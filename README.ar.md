@@ -1,0 +1,74 @@
+# حوكمة جودة المشاريع على جيت هاب (GQG)
+
+[![CI](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml)
+[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**تحقّق محليًا. ادمج بأمان. سلّم بثقة.**
+
+**النسخة الحالية (تطوير محلي):** `1.1.0` | **آخر إصدار منشور متحقق منه:** [v1.0.1](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
+
+**الروابط:** [بوابة التوثيق](docs/index.html) | [English README](README.md) | [الأدلة العربية](docs/ar/index.html)
+
+---
+
+## 1. هوية المشروع ونطاقه
+
+**GitHub Quality Governance (GQG)** مهارة هندسية مستقلة، محايدة للمنصة والنموذج، ومجانية التبعيات الخارجية (Python 3.11+ وGit) لإدارة التكامل المستمر (CI)، والتسليم (CD)، والتحقق المحلي قبل الرفع، وتحديث التوثيق وصفحات الشرح تلقائيًا، وتدقيق أمان GitHub Actions، وتحليل جذور الأعطال، وضمان سلامة الحزم والإصدارات.
+
+## 2. المزايا الرئيسية
+
+- **12 بوابة جودة (`G01`–`G12`)** بسبع حالات صريحة (`PASS`, `FAIL`, `BLOCKED`, `NOT RUN`, `NOT APPLICABLE`, `WARNING`, `PENDING VERIFICATION`) دون تحويل الاختبارات المتخطاة أو المحجوبة إلى نجاح.
+- **حوكمة التوثيق والمواقع متعددة الصفحات تلقائيًا (`G08`):** اكتشاف ومزامنة `README.md` والترجمات وصفحة التعريف `docs/index.html` (مع حماية أي `index.html` يشغّل تطبيق ويب أو خريطة) وتتبع جميع صفحات HTML المرتبطة وموارد CSS/JS وروابط `#fragment` وحساسية حالة الأحرف وتطابق اللغات عبر `docs plan` و`docs sync` و`docs verify` و`docs preview`.
+- **التحقق المحلي قبل الرفع (`G09`):** فحص اكتمال فهرس Git (`preflight --staged`) والتحقق من الالتزامات الصادرة في نسخة نظيفة معزولة (`preflight`) عبر `scripts/quality-check.py` وخطافات `.githooks/`.
+- **الحوكمة الذاتية والتحقق المستقل (`self-check`):** مرجع تحقق مستقل يرفض المحركات المتساهلة أو الحزم الناقصة ويبطل الأدلة القديمة عند تغير الالتزام أو التبعيات.
+- **تكامل GitHub وخادم MCP (`G10`–`G12`):** مطابقة تشغيلات GitHub Actions على الالتزام الدقيق (`github-check`)، والتحقق من أصول الإصدار وبصماتها، وخادم MCP عبر stdio (`integrations/mcp/gqg_mcp_server.py`) يفصل أدوات القراءة عن المزامنة المحمية بموافقة صريحة (`confirm=true`).
+- **35 ملف تعريف تقني ومعمارية توافق من 6 طبقات:** تدعم Python وJS/TS وGo وRust وC/C++ و.NET وGIS وتطبيقات الويب والمهارات دون احتكار.
+
+## 3. البدء السريع والتحقق المحلي
+
+```bash
+# تشغيل الفحوص المحلية الكاملة على مستودع GQG
+python scripts/quality-check.py
+
+# اكتشاف مشروع وتقييم البوابات
+python scripts/gqg.py discover --repo /path/to/target-repo
+python scripts/gqg.py gates --repo /path/to/target-repo --mode "GQG Preflight" --run-tests
+
+# تخطيط ومزامنة وفحص ومعاينة التوثيق والموقع متعدد الصفحات
+python scripts/gqg.py docs plan --repo /path/to/target-repo
+python scripts/gqg.py docs sync --repo /path/to/target-repo
+python scripts/gqg.py docs verify --repo /path/to/target-repo
+python scripts/gqg.py docs preview --repo /path/to/target-repo --verify-routes
+
+# التحقق المستقل وفحص ما قبل الرفع
+python scripts/gqg.py preflight --repo . --staged
+python scripts/gqg.py self-check --repo .
+
+# فحص CI وأصول الإصدار بعد نشره
+python scripts/gqg.py github-check --repo . --require-workflow "GQG Self-Governance CI"
+python scripts/gqg.py github-check --repo . --verify-published-release v1.1.0
+```
+
+## 4. التثبيت في مشروع خارجي
+
+```bash
+# التثبيت على مستوى المشروع
+python installers/install.py install --platform agents --scope project --project-root /path/to/repo
+
+# التثبيت من الأرشيف المحلي مع التحقق من SHA-256
+python installers/install.py install --platform agents --scope project --project-root /path/to/repo \
+  --from-zip dist/github-quality-governance-1.1.0.zip --sha256 <SHA256>
+```
+
+## 5. الحدود والقيود الصريحة
+
+- تتحقق GQG من نسخة التوثيق المرشحة قبل استبدال الملفات وتحفظ سجل تغيّر الصفحات والحقائق في `.gqg/docs-registry.json`. عند ظهور تعارض، راجع الملف المحدد ثم أعد المزامنة.
+- تفحص G04 التقنيات المتجاورة والوحدات المتداخلة كلًا على حدة. إذا انتهى أمر الاختبار دون دليل قابل للقراءة على تنفيذ الاختبارات، تُسجّل الحالة `BLOCKED`.
+- خطافات Git المحلية (`.githooks/`) إرشادات حماية محلية ويمكن تجاوزها بـ `--no-verify`؛ الحماية الإلزامية للدمج تتطلب قواعد حماية الفروع على GitHub.
+- المنصات التي لم تُشغّل داخل بيئة الاختبار الحالية موثقة في [compatibility/MATRIX.md](compatibility/MATRIX.md) بصفتها `Documented but Untested` أو `Prompt-Only` دون ادعاء تحقق حي.
+- فحوص GitHub البعيدة (`G10`–`G12`) تتطلب اتصال شبكة وصلاحية وصول أو `gh` مصادق عليه.
+
+## 6. الترخيص
+
+مرخص بموجب [رخصة MIT](LICENSE).

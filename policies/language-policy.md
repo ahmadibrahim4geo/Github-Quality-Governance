@@ -9,9 +9,10 @@ All internal components of GitHub Quality Governance (GQG) MUST be authored and 
 - All files in `policies/`, `quality-gates/`, `profiles/`, `references/`, `compatibility/`
 - All adapters, integrations, scripts, source code, inline comments, and docstrings
 - All JSON schemas, templates, installers, automated tests, validation messages, internal logs, and release notes
-- Public website content (`docs/`) defaults to the canonical language unless explicitly authorized for bilingual user-facing showcase pages (e.g., the Arabic/English toggle in `docs/index.html`)
+- Public website content (`docs/`) defaults to the canonical language unless explicitly authorized for bilingual user-facing showcase and guide pages (e.g., `docs/index.html`, `docs/ar/`, and the Arabic/English toggle).
+- Public repository overview translations (such as `README.ar.md`) are permitted when explicitly linked from `README.md` and kept semantically synchronized with `README.md` without duplicating internal skill files.
 
-Duplicate Arabic or multilingual mirrors of internal skill files are strictly prohibited to prevent drift and token waste.
+Duplicate Arabic or multilingual mirrors of internal skill files (`SKILL.md`, `AGENTS.md`, `policies/`, `quality-gates/`, `profiles/`, `scripts/`, `adapters/`, `schemas/`, `templates/`) are strictly prohibited to prevent drift and token waste.
 
 ## 2. User Interaction & Reporting (Multilingual)
 

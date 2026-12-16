@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GQG — Automatic Documentation &amp; Graph Governance</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <span class="badge">G08 · Docs &amp; Graph Engine</span>
+        <div class="nav-links">
+          <a href="index.html">Guides</a>
+          <a href="../ar/guides/docs-governance.html">العربية</a>
+        </div>
+      </div>
+      <div class="breadcrumb"><a href="../index.html">Home</a> / <a href="index.html">Guides</a> / Docs Governance</div>
+      <h1>Automatic Documentation &amp; Graph Governance</h1>
+      <p class="subtitle">Every development task updates project documentation automatically, protects live app entrypoints, and verifies multi-level HTML links and translations.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="doc-section" id="commands">
+      <h2>CLI Commands</h2>
+      <div class="code-wrap">
+        <pre dir="ltr"><code>python scripts/gqg.py docs plan --repo .</code>
+<code>python scripts/gqg.py docs sync --repo .</code>
+<code>python scripts/gqg.py docs verify --repo .</code>
+<code>python scripts/gqg.py docs preview --repo . --verify-routes</code></pre>
+      </div>
+    </section>
+
+    <section class="doc-section" id="app-protection">
+      <h2>Web Application Entrypoint Protection</h2>
+      <p>When root <code>index.html</code> mounts a live web application, map, or dashboard, GQG preserves it untouched and creates or updates documentation at <code>docs/index.html</code> (or <code>docs/guide/index.html</code>).</p>
+    </section>
+
+    <section class="doc-section" id="graph-checks">
+      <h2>Multi-Level Graph &amp; Multilingual Parity</h2>
+      <p>GQG traverses all reachable HTML pages, CSS <code>url()</code>/@import references, JS asset paths, <code>#fragment</code> IDs, exact disk filename casing, and cross-language command/fact parity across localized trees.</p>
+    </section>
+    <section class="doc-section" id="safe-sync">
+      <h2>Candidate Verification and Change History</h2>
+      <p>GQG validates a candidate copy before replacing project files. It detects changes against the original file contents and records verified page and fact changes in <code>.gqg/docs-registry.json</code>. Resolve any reported conflict and run synchronization again.</p>
+      <p>For generated sites, edit the source and let GQG build the candidate HTML before it verifies and applies updates.</p>
+      <p>For bilingual project descriptions, supply the approved Arabic text in <code>docs.facts.translations.ar.description</code> in <code>.gqg.json</code>. Managed README sections and page facts then use the approved text for their language.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><a href="index.html">Back to Guides</a> · <a href="gates-and-modes.html">Next: Gates &amp; Modes →</a></p>
+    </div>
+  </footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

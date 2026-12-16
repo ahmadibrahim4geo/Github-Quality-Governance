@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GQG — حوكمة التوثيق وخريطة الصفحات التلقائية</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="stylesheet" href="../../styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <span class="badge">G08 · محرك التوثيق والروابط</span>
+        <div class="nav-links">
+          <a href="index.html">الأدلة</a>
+          <a href="../../guides/docs-governance.html">English</a>
+        </div>
+      </div>
+      <div class="breadcrumb"><a href="../../index.html">الرئيسية</a> / <a href="index.html">الأدلة</a> / حوكمة التوثيق</div>
+      <h1>حوكمة التوثيق وخريطة الصفحات التلقائية</h1>
+      <p class="subtitle">تحدّث كل مهمة تطوير وثائق المشروع تلقائيًا، وتحمي مداخل التطبيقات، وتفحص الروابط والترجمات عبر جميع المستويات.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="doc-section" id="commands">
+      <h2>أوامر سطر الأوامر</h2>
+      <div class="code-wrap">
+        <pre dir="ltr"><code>python scripts/gqg.py docs plan --repo .</code>
+<code>python scripts/gqg.py docs sync --repo .</code>
+<code>python scripts/gqg.py docs verify --repo .</code>
+<code>python scripts/gqg.py docs preview --repo . --verify-routes</code></pre>
+      </div>
+    </section>
+
+    <section class="doc-section" id="app-protection">
+      <h2>حماية مدخل تطبيق الويب</h2>
+      <p>عندما يشغّل ملف <code>index.html</code> في الجذر تطبيق ويب أو خريطة أو لوحة بيانات، تحفظه GQG دون مساس وتنشئ التوثيق في <code>docs/index.html</code> (أو <code>docs/guide/index.html</code>).</p>
+    </section>
+
+    <section class="doc-section" id="graph-checks">
+      <h2>التتبع متعدد المستويات وتطابق اللغات</h2>
+      <p>تتتبع GQG كل صفحات HTML القابلة للوصول، وإحالات CSS عبر <code>url()</code>/@import، ومسارات JavaScript، ومعرّفات <code>#fragment</code>، ومطابقة حالة أحرف الملفات، وتساوي الأوامر والحقائق عبر اللغات.</p>
+    </section>
+    <section class="doc-section" id="safe-sync">
+      <h2>التحقق من النسخة المرشحة وسجل التغييرات</h2>
+      <p>تتحقق GQG من نسخة مرشحة قبل استبدال ملفات المشروع. تقارن الملفات بمحتواها الأصلي وتسجّل تغيّر الصفحات والحقائق المتحقق منها في <code>.gqg/docs-registry.json</code>. عالج أي تعارض يظهر في التقرير ثم أعد المزامنة.</p>
+      <p>في المواقع المولّدة، عدّل المصدر لتبني GQG صفحات HTML المرشحة قبل فحص التحديث وتطبيقه.</p>
+      <p>لوصف المشروع باللغتين، ضع النص العربي المعتمد في <code>docs.facts.translations.ar.description</code> ضمن <code>.gqg.json</code>. تستخدم أقسام README المُدارة وحقائق الصفحات النص المعتمد لكل لغة.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><a href="index.html">العودة إلى الأدلة</a> · <a href="gates-and-modes.html">التالي: البوابات والأوضاع ←</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/site.js"></script>
+</body>
+</html>

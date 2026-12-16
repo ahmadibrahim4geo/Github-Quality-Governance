@@ -3,25 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GQG — حوكمة جودة المشاريع على جيت هاب</title>
+  <title data-ar="GQG — حوكمة جودة المشاريع على جيت هاب" data-en="GitHub Quality Governance (GQG)">GQG — حوكمة جودة المشاريع على جيت هاب</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="hero">
     <div class="container">
       <div class="topbar">
-        <span class="badge" data-ar="الإصدار المستقر V1.0.1 · مهارة وكلاء شاملة" data-en="V1.0.1 Stable · Universal Agent Skill">الإصدار المستقر V1.0.1 · مهارة وكلاء شاملة</span>
-        <button id="lang-toggle" class="lang-btn" type="button" aria-label="Switch language">English</button>
+        <span class="badge" data-ar="الإصدار المحلي V1.1.0 · آخر إصدار منشور v1.0.1" data-en="V1.1.0 Local Dev · Latest Release v1.0.1">الإصدار المحلي V1.1.0 · آخر إصدار منشور v1.0.1</span>
+        <div class="nav-links">
+          <a href="guides/index.html" data-ar="الأدلة (English)" data-en="Guides (EN)">الأدلة (English)</a>
+          <a href="ar/index.html" data-ar="البوابة العربية" data-en="Arabic Portal">البوابة العربية</a>
+          <button id="lang-toggle" class="lang-btn" type="button" lang="en">English</button>
+        </div>
       </div>
       <h1 data-ar="حوكمة جودة المشاريع على جيت هاب (GQG)" data-en="GitHub Quality Governance (GQG)">حوكمة جودة المشاريع على جيت هاب (GQG)</h1>
       <p class="tagline" data-ar="تحقّق محليًا. ادمج بأمان. سلّم بثقة." data-en="Validate Locally. Integrate Safely. Deliver Reliably.">تحقّق محليًا. ادمج بأمان. سلّم بثقة.</p>
-      <p class="subtitle" data-ar="مهارة هندسية مستقلة ومحايدة للمنصة والنموذج لإدارة بوابات الجودة الـ 12، والتحقق قبل الرفع، وتأمين إجراءات GitHub Actions، وتحليل جذور الأعطال، وضمان سلامة الحزم والإصدارات." data-en="Platform-agnostic, model-agnostic engineering skill for 12-gate quality assurance, pre-push validation, GitHub Actions security auditing, root-cause failure analysis, and release integrity.">
-        مهارة هندسية مستقلة ومحايدة للمنصة والنموذج لإدارة بوابات الجودة الـ 12، والتحقق قبل الرفع، وتأمين إجراءات GitHub Actions، وتحليل جذور الأعطال، وضمان سلامة الحزم والإصدارات.
+      <p class="subtitle" data-ar="مهارة هندسية مستقلة ومحايدة للمنصة والنموذج لإدارة بوابات الجودة الـ 12، ومزامنة README والمواقع متعددة الصفحات تلقائيًا، والتحقق قبل الرفع، وتأمين إجراءات GitHub Actions، وتحليل جذور الأعطال، وضمان سلامة الحزم والإصدارات." data-en="Platform-agnostic, model-agnostic engineering skill for 12-gate quality assurance, automatic README and multi-page docs sync, pre-push validation, GitHub Actions security auditing, root-cause failure analysis, and release integrity.">
+        مهارة هندسية مستقلة ومحايدة للمنصة والنموذج لإدارة بوابات الجودة الـ 12، ومزامنة README والمواقع متعددة الصفحات تلقائيًا، والتحقق قبل الرفع، وتأمين إجراءات GitHub Actions، وتحليل جذور الأعطال، وضمان سلامة الحزم والإصدارات.
       </p>
       <div class="actions">
-        <a class="btn primary" href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance" data-ar="عرض المستودع على GitHub" data-en="View Repository on GitHub">عرض المستودع على GitHub</a>
-        <a class="btn secondary" href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1" data-ar="تنزيل إصدار v1.0.1" data-en="Download v1.0.1 Release">تنزيل إصدار v1.0.1</a>
-        <a class="btn secondary" href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/blob/main/SKILL.md" data-ar="قراءة SKILL.md" data-en="Read SKILL.md">قراءة SKILL.md</a>
+        <a class="btn primary" href="guides/index.html" data-ar="تصفح الأدلة الفنية" data-en="Browse Technical Guides">تصفح الأدلة الفنية</a>
+        <a class="btn secondary" href="ar/index.html" data-ar="الدليل العربي الكامل" data-en="Full Arabic Guide">الدليل العربي الكامل</a>
+        <a class="btn secondary" href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1" data-ar="تنزيل آخر إصدار منشور v1.0.1" data-en="Download Latest Release v1.0.1">تنزيل آخر إصدار منشور v1.0.1</a>
+        <a class="btn secondary" href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance" data-ar="عرض المستودع على GitHub" data-en="View Repository on GitHub">عرض المستودع على GitHub</a>
       </div>
     </div>
   </header>
@@ -29,28 +35,32 @@
   <main class="container">
     <section class="grid">
       <article class="card">
-        <h2 data-ar="12 بوابة جودة (G01–G12)" data-en="12 Quality Gates (G01–G12)">12 بوابة جودة (G01–G12)</h2>
-        <p data-ar="حوكمة متدرجة تبدأ باكتشاف المشروع وخط الأساس وتنتهي بالجاهزية قبل الرفع، والتحقق عبر GitHub Actions، وفحص ما بعد الإصدار دون تحويل الاختبارات المتخطاة إلى نجاح." data-en="Structured lifecycle from baseline discovery and change integrity through local pre-push readiness, remote CI validation, and post-release verification without turning skipped checks into passes.">
-          حوكمة متدرجة تبدأ باكتشاف المشروع وخط الأساس وتنتهي بالجاهزية قبل الرفع، والتحقق عبر GitHub Actions، وفحص ما بعد الإصدار دون تحويل الاختبارات المتخطاة إلى نجاح.
+        <h2 data-ar="حوكمة التوثيق والمواقع تلقائيًا (G08)" data-en="Automatic Docs & Multi-Page Sync (G08)">حوكمة التوثيق والمواقع تلقائيًا (G08)</h2>
+        <p data-ar="تحديث README.md وإنشاء docs/index.html مع حماية صفحات التطبيقات، وتتبع كل الروابط والموارد وروابط الأقسام واللغات عبر جميع المستويات." data-en="Synchronizes README.md and docs/index.html while protecting live app entrypoints, traversing multi-level HTML links, assets, fragments, case sensitivity, and translations.">
+          تحديث README.md وإنشاء docs/index.html مع حماية صفحات التطبيقات، وتتبع كل الروابط والموارد وروابط الأقسام واللغات عبر جميع المستويات.
         </p>
+        <a class="card-link" href="guides/docs-governance.html" data-ar="دليل حوكمة التوثيق ←" data-en="Docs Governance Guide →">دليل حوكمة التوثيق ←</a>
       </article>
       <article class="card">
-        <h2 data-ar="توافق عالمي من 6 طبقات" data-en="6-Layer Universal Compatibility">توافق عالمي من 6 طبقات</h2>
-        <p data-ar="تعمل أصليًا مع معيار Agent Skills وعبر موائمات خفيفة للوكلاء والمحررات ومحملات Python وJavaScript، مع نسخة Fallback للمحادثات دون قفل على مزوّد أو نموذج محدد." data-en="Works natively with Agent Skills hosts, lightweight platform adapters, generic filesystem/terminal agents, zero-dependency Python/JS loaders, and prompt-only environments without vendor lock-in.">
-          تعمل أصليًا مع معيار Agent Skills وعبر موائمات خفيفة للوكلاء والمحررات ومحملات Python وJavaScript، مع نسخة Fallback للمحادثات دون قفل على مزوّد أو نموذج محدد.
+        <h2 data-ar="12 بوابة جودة و14 وضع تشغيل" data-en="12 Quality Gates & 14 Modes">12 بوابة جودة و14 وضع تشغيل</h2>
+        <p data-ar="تغطية كاملة من الاكتشاف وفحص التبعيات والبناء حتى ما قبل الرفع، والتكامل البعيد على الالتزام الدقيق، وما بعد النشر دون تحويل التخطي إلى نجاح." data-en="Structured lifecycle from discovery, dependency audits, and builds to preflight, exact-SHA remote CI, and post-release checks without turning skips into passes.">
+          تغطية كاملة من الاكتشاف وفحص التبعيات والبناء حتى ما قبل الرفع، والتكامل البعيد على الالتزام الدقيق، وما بعد النشر دون تحويل التخطي إلى نجاح.
         </p>
+        <a class="card-link" href="guides/gates-and-modes.html" data-ar="مرجع البوابات والأوضاع ←" data-en="Gates & Modes Reference →">مرجع البوابات والأوضاع ←</a>
       </article>
       <article class="card">
-        <h2 data-ar="الإنجليزية تصميمًا — متعددة اللغات تفاعلًا" data-en="English by Design — Multilingual by Interaction">الإنجليزية تصميمًا — متعددة اللغات تفاعلًا</h2>
-        <p data-ar="الملفات الداخلية للمهارة مكتوبة بالإنجليزية القياسية لتجنب التكرار، مع فهم أوامر المستخدم بالعربية وغيرها من اللغات وتقديم التقارير بلغته المفضلة." data-en="Core skill artifacts stay strictly English to prevent drift, while agents understand user instructions in Arabic or any language and deliver reports in the user's preferred language.">
-          الملفات الداخلية للمهارة مكتوبة بالإنجليزية القياسية لتجنب التكرار، مع فهم أوامر المستخدم بالعربية وغيرها من اللغات وتقديم التقارير بلغته المفضلة.
+        <h2 data-ar="الحوكمة الذاتية وخادم MCP" data-en="Self-Verification & MCP Server">الحوكمة الذاتية وخادم MCP</h2>
+        <p data-ar="تحقق مستقل يرفض المحركات المتساهلة، واختبارات دفع محلية لمستودع bare، وخادم MCP قياسي عبر stdio يفصل القراءة عن المزامنة المحمية." data-en="Independent verifier rejecting permissive engines, offline bare-repo preflight tests, and a zero-dependency stdio MCP server separating read tools from guarded sync.">
+          تحقق مستقل يرفض المحركات المتساهلة، واختبارات دفع محلية لمستودع bare، وخادم MCP قياسي عبر stdio يفصل القراءة عن المزامنة المحمية.
         </p>
+        <a class="card-link" href="guides/mcp-and-ci.html" data-ar="دليل MCP وPreflight ←" data-en="MCP & Preflight Guide →">دليل MCP وPreflight ←</a>
       </article>
       <article class="card">
-        <h2 data-ar="محرك CLI حتمي بلا تبعيات خارجية" data-en="Zero-Dependency Deterministic CLI">محرك CLI حتمي بلا تبعيات خارجية</h2>
-        <p data-ar="محرك Python 3.11+ قياسي لاكتشاف 35 ملف تعريف للمشاريع، وفحص الأسرار وحقن الأوامر وWorkflows، وتصنيف الأعطال، وبناء حزم التوزيع مع بصمات SHA-256." data-en="Pure Python 3.11+ standard library engine for invocation routing, 35 project profiles, secret and GitHub Actions auditing, failure classification, and SHA-256 verified packaging.">
-          محرك Python 3.11+ قياسي لاكتشاف 35 ملف تعريف للمشاريع، وفحص الأسرار وحقن الأوامر وWorkflows، وتصنيف الأعطال، وبناء حزم التوزيع مع بصمات SHA-256.
+        <h2 data-ar="35 ملف تعريف وتوافق من 6 طبقات" data-en="35 Profiles & 6-Layer Compatibility">35 ملف تعريف وتوافق من 6 طبقات</h2>
+        <p data-ar="اكتشاف تلقائي لبيئات Python وJS/TS وGo وRust و.NET وGIS وتطبيقات الويب، مع الإنجليزية داخليًا ودعم العربية في التوثيق العام والتفاعل." data-en="Multi-stack discovery for Python, JS/TS, Go, Rust, .NET, GIS, and web apps, keeping internal skill files English while supporting Arabic public docs and interaction.">
+          اكتشاف تلقائي لبيئات Python وJS/TS وGo وRust و.NET وGIS وتطبيقات الويب، مع الإنجليزية داخليًا ودعم العربية في التوثيق العام والتفاعل.
         </p>
+        <a class="card-link" href="ar/guides/index.html" data-ar="فهرس الأدلة العربية ←" data-en="Arabic Guides Index →">فهرس الأدلة العربية ←</a>
       </article>
     </section>
 
@@ -78,10 +88,14 @@
     </section>
 
     <section class="install-box">
-      <h2 data-ar="التثبيت السريع والتحقق المحلي" data-en="Quick Installation & Local Verification">التثبيت السريع والتحقق المحلي</h2>
-      <pre dir="ltr"><code>git clone https://github.com/ahmadibrahim4geo/Github-Quality-Governance.git
+      <div class="topbar">
+        <h2 data-ar="التثبيت السريع والتحقق المحلي" data-en="Quick Installation & Local Verification">التثبيت السريع والتحقق المحلي</h2>
+        <button class="copy-btn" type="button" aria-live="polite" data-copy-target="quickstart-code" data-ar="نسخ الأوامر" data-en="Copy commands">نسخ الأوامر</button>
+      </div>
+      <pre dir="ltr"><code id="quickstart-code">git clone https://github.com/ahmadibrahim4geo/Github-Quality-Governance.git
 cd Github-Quality-Governance
 python scripts/quality-check.py
+python scripts/gqg.py docs sync --repo /path/to/your-repo
 python installers/install.py install --platform agents --scope project --project-root /path/to/your-repo</code></pre>
     </section>
   </main>
@@ -90,28 +104,13 @@ python installers/install.py install --platform agents --scope project --project
     <div class="container">
       <p>
         <span data-ar="حوكمة جودة المشاريع على جيت هاب (GQG) · رخصة MIT ·" data-en="GitHub Quality Governance (GQG) · MIT License ·">حوكمة جودة المشاريع على جيت هاب (GQG) · رخصة MIT ·</span>
-        <a href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/blob/main/compatibility/MATRIX.md" data-ar="مصفوفة التوافق" data-en="Compatibility Matrix">مصفوفة التوافق</a>
+        <a href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/blob/main/compatibility/MATRIX.md" data-ar="مصفوفة التوافق" data-en="Compatibility Matrix">مصفوفة التوافق</a> ·
+        <a href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/blob/main/README.md" data-ar="README الإنجليزي" data-en="English README">README الإنجليزي</a> ·
+        <a href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/blob/main/README.ar.md" data-ar="README العربي" data-en="Arabic README">README العربي</a>
       </p>
     </div>
   </footer>
 
-  <script>
-    (function () {
-      const btn = document.getElementById("lang-toggle");
-      const html = document.documentElement;
-      const nodes = document.querySelectorAll("[data-ar][data-en]");
-      let current = "ar";
-
-      btn.addEventListener("click", function () {
-        current = current === "ar" ? "en" : "ar";
-        html.lang = current;
-        html.dir = current === "ar" ? "rtl" : "ltr";
-        btn.textContent = current === "ar" ? "English" : "العربية";
-        nodes.forEach(function (el) {
-          el.textContent = el.getAttribute("data-" + current);
-        });
-      });
-    })();
-  </script>
+  <script src="assets/site.js"></script>
 </body>
 </html>

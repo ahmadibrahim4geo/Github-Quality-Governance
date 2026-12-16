@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GQG — MCP Server, Preflight &amp; Self-Check</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <span class="badge">MCP · Preflight · Self-Check</span>
+        <div class="nav-links">
+          <a href="index.html">Guides</a>
+          <a href="../ar/guides/mcp-and-ci.html">العربية</a>
+        </div>
+      </div>
+      <div class="breadcrumb"><a href="../index.html">Home</a> / <a href="index.html">Guides</a> / MCP &amp; CI</div>
+      <h1>MCP Server, Preflight &amp; Independent Self-Check</h1>
+      <p class="subtitle">Run offline pre-push checks, independent canary verification, and the zero-dependency stdio MCP server.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="doc-section" id="preflight">
+      <h2>Staged &amp; Outgoing Commit Preflight</h2>
+      <pre dir="ltr"><code>python scripts/gqg.py preflight --repo . --staged</code>
+<code>python scripts/gqg.py preflight --repo . --commit HEAD</code>
+<code>python scripts/gqg.py self-check --repo .</code></pre>
+    </section>
+
+    <section class="doc-section" id="mcp">
+      <h2>Stdio MCP Server</h2>
+      <p>Start the JSON-RPC 2.0 stdio server with read-only tools and guarded <code>gqg_docs_sync</code> (requires explicit <code>confirm=true</code>):</p>
+      <pre dir="ltr"><code>python integrations/mcp/gqg_mcp_server.py</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><a href="gates-and-modes.html">← Previous: Gates &amp; Modes</a> · <a href="index.html">Back to Guides</a></p>
+    </div>
+  </footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

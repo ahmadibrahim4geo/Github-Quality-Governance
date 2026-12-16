@@ -4,3 +4,4 @@ set -euo pipefail
 python3 scripts/gqg.py validate-skill --strict >/dev/null
 python3 scripts/gqg.py sync-adapters --check >/dev/null
 python3 scripts/gqg.py audit --repo . >/dev/null
+python3 scripts/gqg.py preflight --repo . --staged >/dev/null

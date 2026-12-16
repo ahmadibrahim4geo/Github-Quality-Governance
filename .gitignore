@@ -25,5 +25,7 @@ Thumbs.db
 .gqg/tmp/
 .gqg/cache/
 .gqg/backups/
+.gqg/docs-registry.json
+.gqg/coverage.json
 *.tmp
 *.bak

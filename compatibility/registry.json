@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "last_updated": "2026-12-15",
+  "version": "1.1.0",
+  "last_updated": "2026-12-16",
   "classifications": [
     "Native — Verified",
     "Adapter — Verified",
@@ -100,13 +100,35 @@
       "classification": "Adapter — Verified"
     },
     {
+      "id": "gqg-mcp-stdio-server",
+      "platform_name": "GQG MCP Stdio Server (integrations/mcp/gqg_mcp_server.py)",
+      "category": "MCP",
+      "official_documentation": "integrations/mcp/gqg_mcp_manifest.json",
+      "supported_versions": "MCP 2024-11-05 (stdio JSON-RPC 2.0, Python 3.11+)",
+      "integration_method": "Zero-dependency Python stdio MCP server exposing read-only and guarded sync tools/resources",
+      "installation_location": "integrations/mcp/gqg_mcp_server.py",
+      "invocation_method": "JSON-RPC initialize, tools/list, tools/call, resources/list, resources/read",
+      "native_skill_support": false,
+      "capabilities": {
+        "tool_execution": true,
+        "filesystem": true,
+        "terminal": true,
+        "git_github": true
+      },
+      "permission_requirements": "Read-only tools run safely; gqg_docs_sync requires explicit confirm=true argument.",
+      "known_limitations": "Verifies the GQG MCP stdio server directly over JSON-RPC pipe; third-party desktop MCP host UIs remain untested unless run in that vendor binary.",
+      "test_evidence": "Verified stdio JSON-RPC initialize, tools/list, tools/call, confirm guard, and resources/read via unittest subprocess pipe (2026-12-16).",
+      "last_verification_date": "2026-12-16",
+      "classification": "Adapter — Verified"
+    },
+    {
       "id": "third-party-agent-frameworks",
-      "platform_name": "Third-Party Frameworks & MCP Hosts (LangChain, LangGraph, CrewAI, AutoGen, PydanticAI, Agno, LlamaIndex, Haystack, MCP Servers)",
+      "platform_name": "Third-Party Frameworks & MCP Hosts (LangChain, LangGraph, CrewAI, AutoGen, PydanticAI, Agno, LlamaIndex, Haystack, External MCP Hosts)",
       "category": "Framework",
       "official_documentation": "integrations/frameworks.md",
       "supported_versions": "Framework-dependent",
-      "integration_method": "Python/ESM loader patterns + MCP resource descriptor (integrations/mcp/gqg_mcp_manifest.json)",
-      "installation_location": "Wrap GQGSkillLoader or gqg.py as framework tools/resources",
+      "integration_method": "Python/ESM loader patterns + MCP stdio server (integrations/mcp/gqg_mcp_server.py)",
+      "installation_location": "Wrap GQGSkillLoader, gqg.py, or gqg_mcp_server.py as framework tools/resources",
       "invocation_method": "Host framework tool/prompt binding",
       "native_skill_support": false,
       "capabilities": {
@@ -115,10 +137,10 @@
         "terminal": true,
         "git_github": true
       },
-      "permission_requirements": "Host framework must enable file and shell tools; gqg_mcp_manifest.json is a resource descriptor, not a running MCP server.",
-      "known_limitations": "Integration patterns documented; live framework runtimes and standalone MCP server execution not tested in this environment.",
-      "test_evidence": "Underlying Python/ESM loaders tested locally; third-party framework wrappers untested live.",
-      "last_verification_date": "2026-12-15",
+      "permission_requirements": "Host framework must enable file and shell tools.",
+      "known_limitations": "Integration patterns and GQG MCP stdio server tested locally; third-party vendor framework binaries not executed live in this environment.",
+      "test_evidence": "Underlying Python/ESM loaders and GQG MCP stdio server tested locally; third-party framework wrappers untested live.",
+      "last_verification_date": "2026-12-16",
       "classification": "Documented but Untested"
     },
     {
@@ -342,12 +364,34 @@
       "classification": "Documented but Untested"
     },
     {
+      "id": "opencode",
+      "platform_name": "OpenCode CLI",
+      "category": "IDE & Autonomous Agents",
+      "official_documentation": "https://agentskills.io/specification",
+      "supported_versions": "OpenCode CLI 2.4.5 on Windows (verified scope)",
+      "integration_method": "Native project skill discovery and skill tool",
+      "installation_location": "<repo>/.opencode/skills/github-quality-governance/",
+      "invocation_method": "Case-insensitive GQG or GitHub Quality Governance in natural language",
+      "native_skill_support": true,
+      "capabilities": {
+        "tool_execution": true,
+        "filesystem": true,
+        "terminal": true,
+        "git_github": true
+      },
+      "permission_requirements": "Project file access and approval for Python and Git shell commands",
+      "known_limitations": "Windows project scope verified. User scope, slash invocation, other operating systems, and remote publishing remain unverified.",
+      "test_evidence": "On 2026-12-16 OpenCode 2.4.5 loaded GQG through its native skill tool after a mixed-case gQg prompt from a ZIP installation. A separate project installation recognized the full name, changed a feature, ran two Python acceptance checks, updated README.md, docs/index.html, and docs/guides/use.html without a documentation request, then ran GQG documentation verification and reported the results. All work used temporary Windows fixtures.",
+      "last_verification_date": "2026-12-16",
+      "classification": "Native — Verified"
+    },
+    {
       "id": "opencode-cline-roo-kilo-goose",
-      "platform_name": "OpenCode / Cline / Roo Code / Kilo Code / Goose",
+      "platform_name": "Cline / Roo Code / Kilo Code / Goose",
       "category": "IDE & Autonomous Agents",
       "official_documentation": "https://agentskills.io/specification",
       "supported_versions": "Current releases supporting .agents/skills or tool-specific rules",
-      "integration_method": "Native skills directory (.opencode/skills, .cline/skills, .roo/skills, .kilocode/skills, .goose/skills) + rule adapters",
+      "integration_method": "Native skills directory (.cline/skills, .roo/skills, .kilocode/skills, .goose/skills) + rule adapters",
       "installation_location": "<repo>/.agents/skills/github-quality-governance/ and tool-specific rule folders",
       "invocation_method": "Natural-language GQG prompt or tool-specific rule loading",
       "native_skill_support": true,
