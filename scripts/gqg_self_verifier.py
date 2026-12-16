@@ -14,12 +14,14 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 
 LOCKFILE_NAMES = (
@@ -245,4 +247,161 @@ def run_independent_self_check(skill_root: Path) -> Dict[str, Any]:
         "canaries": canary_res["checks"],
         "evidence_fingerprint": fp,
         "errors": errors,
+    }
+
+
+SECRET_REDACT_RE = re.compile(r"(gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,}|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16})")
+
+
+def redact_sensitive(text: str) -> str:
+    return SECRET_REDACT_RE.sub("[REDACTED]", text)
+
+
+def run_with_evidence_cache(
+    repo_path: Path,
+    check_id: str,
+    current_fingerprint: Dict[str, Any],
+    runner: Callable[[], Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Reuse trusted cached check output only when input fingerprints strictly match."""
+    repo_path = repo_path.resolve()
+    cache_path = repo_path / ".gqg" / "evidence-cache.json"
+    cache_data: Dict[str, Any] = {}
+    if cache_path.is_file():
+        try:
+            cache_data = json.loads(cache_path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            cache_data = {}
+    entry = cache_data.get(check_id)
+    if isinstance(entry, dict) and validate_cached_evidence(entry.get("fingerprint", {}), current_fingerprint)["valid"]:
+        return {"cache_hit": True, "check_id": check_id, "duration_ms": 0, "project_files": entry.get("project_files", 0), "result": entry.get("result")}
+    t0 = time.perf_counter()
+    result = runner()
+    duration_ms = int((time.perf_counter() - t0) * 1000)
+    project_files = sum(1 for p in repo_path.rglob("*") if p.is_file() and ".git" not in p.parts and ".gqg" not in p.parts)
+    cache_data[check_id] = {"fingerprint": current_fingerprint, "duration_ms": duration_ms, "project_files": project_files, "result": result}
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_text(json.dumps(cache_data, indent=2) + "\n", encoding="utf-8")
+    return {"cache_hit": False, "check_id": check_id, "duration_ms": duration_ms, "project_files": project_files, "result": result}
+
+
+def record_execution_step(
+    repo_path: Path,
+    step_id: str,
+    status: str,
+    summary: str,
+    *,
+    files: Optional[List[str]] = None,
+    duration_ms: int = 0,
+    commit_sha: Optional[str] = None,
+) -> Path:
+    """Persist resumable milestone/step execution history under .gqg/execution-log.json."""
+    repo_path = repo_path.resolve()
+    log_path = repo_path / ".gqg" / "execution-log.json"
+    log_data = read_execution_log(repo_path)
+    entries: List[Dict[str, Any]] = log_data["entries"]
+    head_rc, head_out, _ = _run(["git", "rev-parse", "HEAD"], repo_path)
+    entries.append({
+        "step_id": step_id,
+        "status": status,
+        "summary": redact_sensitive(summary),
+        "files": sorted(set(files or [])),
+        "duration_ms": duration_ms,
+        "commit_sha": commit_sha or (head_out.strip() if head_rc == 0 else None),
+    })
+    log_data["last_step"] = step_id
+    log_data["last_status"] = status
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(json.dumps(log_data, indent=2) + "\n", encoding="utf-8")
+    return log_path
+
+
+def read_execution_log(repo_path: Path) -> Dict[str, Any]:
+    log_path = repo_path.resolve() / ".gqg" / "execution-log.json"
+    if log_path.is_file():
+        try:
+            data = json.loads(log_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("entries"), list):
+                return data
+        except Exception:  # noqa: BLE001
+            pass
+    return {"schema_version": "1.0.0", "last_step": None, "last_status": None, "entries": []}
+
+
+def benchmark_evaluator_accuracy(skill_root: Path) -> Dict[str, Any]:
+    """Measure evaluator precision/recall on a labeled positive+negative fixture corpus (Section 10.1)."""
+    import gqg_docs  # noqa: E402
+    import gqg_profiles  # noqa: E402
+
+    skill_root = skill_root.resolve()
+    t0 = time.perf_counter()
+    cases: List[Dict[str, Any]] = []
+    with tempfile.TemporaryDirectory(prefix="gqg-acc-bench-") as tmp:
+        root = Path(tmp).resolve()
+        # Positive 1: Clean docs project
+        p1 = root / "pos_docs"
+        (p1 / "docs").mkdir(parents=True)
+        (p1 / "README.md").write_text("# Good\nSee [docs](docs/index.html).\n", encoding="utf-8")
+        (p1 / "docs" / "index.html").write_text('<!DOCTYPE html><html lang="en" dir="ltr"><head><title>Good</title></head><body><h1>Good</h1></body></html>\n', encoding="utf-8")
+        cases.append({"id": "pos_clean_docs", "expected_pass": True, "actual_pass": gqg_docs.verify_docs(p1, skill_root=skill_root)["ok"]})
+
+        # Negative 1: Broken redirect loop
+        n1 = root / "neg_redirect_loop"
+        (n1 / "docs").mkdir(parents=True)
+        (n1 / "README.md").write_text("# Loop\n", encoding="utf-8")
+        (n1 / "docs" / "index.html").write_text('<!DOCTYPE html><html lang="en"><head><meta http-equiv="refresh" content="0; url=b.html"><title>A</title></head><body><a href="b.html">B</a></body></html>\n', encoding="utf-8")
+        (n1 / "docs" / "b.html").write_text('<!DOCTYPE html><html lang="en"><head><meta http-equiv="refresh" content="0; url=index.html"><title>B</title></head><body></body></html>\n', encoding="utf-8")
+        cases.append({"id": "neg_redirect_loop", "expected_pass": False, "actual_pass": gqg_docs.verify_docs(n1, skill_root=skill_root)["ok"]})
+
+        # Positive 2: Valid GeoJSON
+        p2 = root / "pos_gis"
+        p2.mkdir()
+        (p2 / "zone.geojson").write_text('{"type":"Feature","geometry":{"type":"Point","coordinates":[31.2,30.0]}}\n', encoding="utf-8")
+        res_p2 = gqg_profiles._validate_domain_checks(p2, ["gis"], [])
+        cases.append({"id": "pos_valid_geojson", "expected_pass": True, "actual_pass": bool(res_p2 and res_p2[0] == "PASS")})
+
+        # Negative 2: Out-of-bounds GeoJSON
+        n2 = root / "neg_gis"
+        n2.mkdir()
+        (n2 / "bad.geojson").write_text('{"type":"Feature","geometry":{"type":"Point","coordinates":[999.0,30.0]}}\n', encoding="utf-8")
+        res_n2 = gqg_profiles._validate_domain_checks(n2, ["gis"], [])
+        cases.append({"id": "neg_oob_geojson", "expected_pass": False, "actual_pass": bool(res_n2 and res_n2[0] == "PASS")})
+
+        # Positive 3: Valid scientific tolerance
+        p3 = root / "pos_sci"
+        p3.mkdir()
+        (p3 / "scientific-spec.json").write_text(json.dumps({"samples": [{"name": "s1", "expected": 10.0, "observed": 10.0001, "atol": 1e-3, "rtol": 1e-3, "expected_unit": "m", "observed_unit": "m"}]}), encoding="utf-8")
+        res_p3 = gqg_profiles._validate_domain_checks(p3, ["scientific-software"], [])
+        cases.append({"id": "pos_scientific_within_tol", "expected_pass": True, "actual_pass": bool(res_p3 and res_p3[0] == "PASS")})
+
+        # Negative 3: Exceeded scientific tolerance
+        n3 = root / "neg_sci"
+        n3.mkdir()
+        (n3 / "scientific-spec.json").write_text(json.dumps({"samples": [{"name": "s1", "expected": 10.0, "observed": 12.5, "atol": 1e-3, "rtol": 1e-3, "expected_unit": "m", "observed_unit": "m"}]}), encoding="utf-8")
+        res_n3 = gqg_profiles._validate_domain_checks(n3, ["scientific-software"], [])
+        cases.append({"id": "neg_scientific_exceeded_tol", "expected_pass": False, "actual_pass": bool(res_n3 and res_n3[0] == "PASS")})
+
+    # Include the 3 independent adversarial canaries as negative samples
+    canaries = verify_candidate_rejects_broken_fixtures(skill_root)
+    for c in canaries["checks"]:
+        cases.append({"id": f"canary_{c['canary']}", "expected_pass": False, "actual_pass": not c["passed"]})
+
+    tp = sum(1 for c in cases if c["expected_pass"] and c["actual_pass"])
+    tn = sum(1 for c in cases if not c["expected_pass"] and not c["actual_pass"])
+    fp = sum(1 for c in cases if not c["expected_pass"] and c["actual_pass"])
+    fn = sum(1 for c in cases if c["expected_pass"] and not c["actual_pass"])
+    precision = round(tp / (tp + fp), 4) if (tp + fp) else 1.0
+    recall = round(tp / (tp + fn), 4) if (tp + fn) else 1.0
+    return {
+        "sample_size": len(cases),
+        "true_positives": tp,
+        "true_negatives": tn,
+        "false_positives": fp,
+        "false_negatives": fn,
+        "critical_false_passes": fp,
+        "precision": precision,
+        "recall": recall,
+        "duration_ms": int((time.perf_counter() - t0) * 1000),
+        "cases": cases,
+        "passed": fp == 0 and fn == 0,
     }

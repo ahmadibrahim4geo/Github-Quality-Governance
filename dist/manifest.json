@@ -1,18 +1,38 @@
 {
   "name": "github-quality-governance",
-  "version": "1.1.0",
-  "archive": "github-quality-governance-1.1.0.zip",
-  "file_count": 79,
+  "version": "1.2.0",
+  "archive": "github-quality-governance-1.2.0.zip",
+  "file_count": 95,
   "files": [
     {
+      "path": "github-quality-governance/.claude-plugin/marketplace.json",
+      "sha256": "0c4be81369facc45bbed1dee944bcf8fb759426f731924419ad1e60e17204a9d",
+      "size": 630
+    },
+    {
+      "path": "github-quality-governance/.claude-plugin/plugin.json",
+      "sha256": "67ce783cf3d4ba1d4e6f2a14c6b753d45962596d89814fe8adcab11f979318e1",
+      "size": 635
+    },
+    {
+      "path": "github-quality-governance/.cursor-plugin/plugin.json",
+      "sha256": "bc8e55d53eb129034a01da71a80804c39a204d5e9bdd636cfb1e69534c646b6b",
+      "size": 410
+    },
+    {
+      "path": "github-quality-governance/.mcp.json",
+      "sha256": "d46d91ac1d68b1a8fda306c8df134489965aad7a21731766407f6798a756f55d",
+      "size": 163
+    },
+    {
       "path": "github-quality-governance/AGENTS.md",
-      "sha256": "8f0c50003b795463677e8b58f0d2d54731e098a95bff103d8f708b6ea3c66a8d",
-      "size": 2524
+      "sha256": "1c19ff62f6a6216fb788833059ee44af0bae63dd04599df87ba95e4e55f93522",
+      "size": 2648
     },
     {
       "path": "github-quality-governance/CHANGELOG.md",
-      "sha256": "762bc9fc13b02b3829ab1cd95e4c589f76dd49bd6569b274f9d1b1bd4ed37d05",
-      "size": 7484
+      "sha256": "31fe06ee1684f6d95696bd8b316f949f825107d52ea89ac8e42e53637f6df98c",
+      "size": 10630
     },
     {
       "path": "github-quality-governance/LICENSE",
@@ -21,23 +41,23 @@
     },
     {
       "path": "github-quality-governance/README.ar.md",
-      "sha256": "0746cdb010fa510d340f362a91e96e37069517192ff6b21f4f64ae980d3b6acc",
-      "size": 6503
+      "sha256": "006c6fee50780d7a7ac1be44d5bf6167953cb45c0904d170dad411c21d49d9ee",
+      "size": 7474
     },
     {
       "path": "github-quality-governance/README.md",
-      "sha256": "d298d5a9ae44fddfb9108afca250d72bed5d28021dadf9b53a26a88699583d31",
-      "size": 12552
+      "sha256": "86ec79dddc4a7aaef53d6f9a0ee5ee8242d884d5ecdb184d500e148efda7a289",
+      "size": 13596
     },
     {
       "path": "github-quality-governance/SKILL.md",
-      "sha256": "b42ac618517ce7412aadd7ea2275f07c14959a916c55f716b06de53236cb7db1",
-      "size": 11733
+      "sha256": "23711f5fb6a8c3c3058ed369a5219984a58c794d5189b9b7b23541df15774a2d",
+      "size": 11779
     },
     {
       "path": "github-quality-governance/VERSION",
-      "sha256": "7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca",
-      "size": 5
+      "sha256": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d",
+      "size": 6
     },
     {
       "path": "github-quality-governance/adapters/README.md",
@@ -46,18 +66,18 @@
     },
     {
       "path": "github-quality-governance/adapters/aider/CONVENTIONS.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
     },
     {
       "path": "github-quality-governance/adapters/amazon-q/gqg.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
     },
     {
       "path": "github-quality-governance/adapters/claude/CLAUDE.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
     },
     {
       "path": "github-quality-governance/adapters/claude/commands/gqg.md",
@@ -66,23 +86,23 @@
     },
     {
       "path": "github-quality-governance/adapters/cline-roo-kilo/gqg.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
     },
     {
       "path": "github-quality-governance/adapters/continue/.continuerules",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
     },
     {
       "path": "github-quality-governance/adapters/cursor/gqg.mdc",
-      "sha256": "f28b38a4fe3160b484b5ba49eade73ac1ab1c57f34835c4cb39007b280e42d46",
-      "size": 782
+      "sha256": "7a9cbce71a2da4a82ba97a7d23839289f62819fc5806a577fcab34bbc7a92c71",
+      "size": 932
     },
     {
       "path": "github-quality-governance/adapters/gemini/GEMINI.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
     },
     {
       "path": "github-quality-governance/adapters/generic/GENERIC_AGENT_GUIDE.md",
@@ -91,8 +111,18 @@
     },
     {
       "path": "github-quality-governance/adapters/github-copilot/copilot-instructions.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
+    },
+    {
+      "path": "github-quality-governance/adapters/github-copilot/gqg.agent.md",
+      "sha256": "dc12e7b2d0a69e20b7eac5a07ce4461245cd0051965a96e4b829b8fb43f8c920",
+      "size": 353
+    },
+    {
+      "path": "github-quality-governance/adapters/github-copilot/gqg.instructions.md",
+      "sha256": "f8407ae5be65f27a0eb97662e191994e3fb9e6dc546145655896266e5d275456",
+      "size": 977
     },
     {
       "path": "github-quality-governance/adapters/github-copilot/gqg.prompt.md",
@@ -101,13 +131,23 @@
     },
     {
       "path": "github-quality-governance/adapters/jetbrains/guidelines.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
+    },
+    {
+      "path": "github-quality-governance/adapters/kimi/plugin.json",
+      "sha256": "997ac35118e0f8509fc594c00e56306a3c6c10e35b1b563dc1e1521d3cb2d9a4",
+      "size": 326
     },
     {
       "path": "github-quality-governance/adapters/kiro/gqg.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
+    },
+    {
+      "path": "github-quality-governance/adapters/opencode/opencode.json",
+      "sha256": "85ac523782284aebd1b0cf11a7c2b3bcbde58a4aaf7d5efee654fe8fd2169eb3",
+      "size": 285
     },
     {
       "path": "github-quality-governance/adapters/prompt-fallback/GQG_PROMPT_PACK.md",
@@ -115,13 +155,28 @@
       "size": 1859
     },
     {
+      "path": "github-quality-governance/adapters/qwen/QWEN.md",
+      "sha256": "b9d1cae4201ef4a36d15d9313dded41f672d0ad7fe162f331099aa7a53e84521",
+      "size": 789
+    },
+    {
       "path": "github-quality-governance/adapters/windsurf/gqg.md",
-      "sha256": "d00009e318cb2398d3f27224d2d4dc1687ce87b8afc4c6c62d0c08f960394465",
-      "size": 639
+      "sha256": "c9670b7b2528c5645a4d69aaf3a0fe1effbf79fdc5b9f04ff40f12778de78af5",
+      "size": 951
+    },
+    {
+      "path": "github-quality-governance/agents/openai.yaml",
+      "sha256": "eae89324578c558b845dfec247bf7a8ea79cf258dc9183f94a2b8d9f3d6dee59",
+      "size": 413
+    },
+    {
+      "path": "github-quality-governance/assets/gqg-icon.svg",
+      "sha256": "324909ee88b922fc7aa7333604ed81ffb666ee451a7f483b3a3e52994b203ba7",
+      "size": 529
     },
     {
       "path": "github-quality-governance/compatibility/MATRIX.md",
-      "sha256": "672d354caf2d25a7aef31c7236c2bf5e2d0e66387648d40c9cd2e0c5ae9bb972",
+      "sha256": "5d18dc5529dbc56fb65e3f71de51a6ef736c6acd2ca9f593aedb4079593cdb10",
       "size": 5196
     },
     {
@@ -131,13 +186,13 @@
     },
     {
       "path": "github-quality-governance/compatibility/registry.json",
-      "sha256": "c824d283bbd6853f028f5b80a189a7772d8f8085075e366f0550bf8711739668",
+      "sha256": "98ae740df2265287f9cec358c473c73ff12c229e73838f6f3b1f7fcf6f303e71",
       "size": 29643
     },
     {
       "path": "github-quality-governance/docs/ar/guides/docs-governance.html",
-      "sha256": "bc478b1014e617eb46eae54aa4634a4a3403b08c50ad7ab7b352a8546a2a5720",
-      "size": 3833
+      "sha256": "7f80cc4e409e340f0a5c293d1aeb8ce465912d85c901a479d21cdf5961825022",
+      "size": 4040
     },
     {
       "path": "github-quality-governance/docs/ar/guides/gates-and-modes.html",
@@ -146,18 +201,18 @@
     },
     {
       "path": "github-quality-governance/docs/ar/guides/index.html",
-      "sha256": "5daf2d6c1499d92a0bd9eb96d1326cd431f0ab0af8517c36f39b771a8bda3391",
-      "size": 2751
+      "sha256": "5477b98cec46fafbf6e82c340e4783ff107a64a8e65ee2f880bb912c5ea4d235",
+      "size": 2770
     },
     {
       "path": "github-quality-governance/docs/ar/guides/mcp-and-ci.html",
-      "sha256": "d93eb22a862a7c95cd67c6aaf56145d06ea1e91df04a256c2094a6e69b8408f8",
-      "size": 2166
+      "sha256": "c4f6b5b25b9b14c5f5363e1c14345985f78511cc9bc9753b8088d8abbc1ed263",
+      "size": 2763
     },
     {
       "path": "github-quality-governance/docs/ar/index.html",
-      "sha256": "a913e75b523cc6e78ff498a499fbfc76c1ba0d1c5842f8022a8b28e7038e61ed",
-      "size": 3015
+      "sha256": "359eae1ad8aebc75c9aa14610bf5b06e4f5a7bce711d413e60f509ca09acca2e",
+      "size": 3052
     },
     {
       "path": "github-quality-governance/docs/assets/favicon.svg",
@@ -166,13 +221,13 @@
     },
     {
       "path": "github-quality-governance/docs/assets/site.js",
-      "sha256": "a416287e540f300ec249323584b1da74501580e5c8fbed92470d3b9f4b6b2655",
-      "size": 2396
+      "sha256": "52dd602f72bb2fdba8790a96ec9a914832138b6dd078686f05161e7ac08acd38",
+      "size": 3033
     },
     {
       "path": "github-quality-governance/docs/guides/docs-governance.html",
-      "sha256": "9719c5ccfab72bb5183143529d81cf362f895150690b86e6b3a516c5c0e842cd",
-      "size": 3236
+      "sha256": "9d045e5a489d802c6c8d99cff03570273ddf1945207830c62ec3af8f539f3ce0",
+      "size": 3423
     },
     {
       "path": "github-quality-governance/docs/guides/gates-and-modes.html",
@@ -181,23 +236,38 @@
     },
     {
       "path": "github-quality-governance/docs/guides/index.html",
-      "sha256": "dcce3228be3fdbde4b6b354355e50c192eb672cf686db06ac000e08b60c390cf",
-      "size": 2479
+      "sha256": "0bc6e537df3cea12f5a2cf85ac27fa537fd2241d9cd6a9fb6bb5fc1e60ccd147",
+      "size": 2498
     },
     {
       "path": "github-quality-governance/docs/guides/mcp-and-ci.html",
-      "sha256": "b53490420a8d7a1ebec2a16b35c764dfdc30cfad4f55fc50feeb35fae0df8052",
-      "size": 1952
+      "sha256": "aa55f1ba3d4a77887a31aee58fbc5d79ffe36cb8930cf52bd8d526eaa2a4cd99",
+      "size": 2524
     },
     {
       "path": "github-quality-governance/docs/index.html",
-      "sha256": "aa67b48f31372cf45fae4ef752bc96b2b249429a60861d8733f0275169e2168c",
-      "size": 11439
+      "sha256": "bca3fad07583133ea841ade50c818427cd646efd1843ad67d2d16773e2e76f9a",
+      "size": 11815
+    },
+    {
+      "path": "github-quality-governance/docs/search-index.json",
+      "sha256": "f42162a991095c1f0bcfc5a99f7ab359cde77bae0acb70981dfc27c65d111b6a",
+      "size": 4467
+    },
+    {
+      "path": "github-quality-governance/docs/sitemap.xml",
+      "sha256": "5cbdf2bbd9725ce2487b401816255b15cdefbfb26fe5b6446b5f2d220ffb68cb",
+      "size": 1191
     },
     {
       "path": "github-quality-governance/docs/styles.css",
       "sha256": "8af3ff83b4f247a4ab807795e3a4f83e39d67a9b41849dbb3d956b5a0f67dbf7",
       "size": 4311
+    },
+    {
+      "path": "github-quality-governance/gemini-extension.json",
+      "sha256": "5d9c6e96f15f7190f6a0dc2c75809983ac854e4046eae809dc9e8c96e9d7bed6",
+      "size": 407
     },
     {
       "path": "github-quality-governance/installers/install.ps1",
@@ -206,8 +276,8 @@
     },
     {
       "path": "github-quality-governance/installers/install.py",
-      "sha256": "7aae6df6b7dc4e22ec160c226e7e7d9939f625b84d8727fc493ac6267b70b70c",
-      "size": 13804
+      "sha256": "9ed1faf229d7ec67ea22e02581b874fe17afc9c0afc64cdef5335d52dd53d31f",
+      "size": 14080
     },
     {
       "path": "github-quality-governance/installers/install.sh",
@@ -231,18 +301,23 @@
     },
     {
       "path": "github-quality-governance/integrations/mcp/gqg_mcp_manifest.json",
-      "sha256": "4c87c456f591e83a80ab5399e6359b903ef7fcb70a8d426070975730d150d847",
-      "size": 1382
+      "sha256": "f6b44d418e89a52bd9dbe0651565b75f167756ea9da25b385130fbf139eb66b8",
+      "size": 1556
     },
     {
       "path": "github-quality-governance/integrations/mcp/gqg_mcp_server.py",
-      "sha256": "46b748fb2e077bb8ae892f5fbefe4e3b87b478b1b6a125b2ad9a7afab86b673d",
-      "size": 8969
+      "sha256": "4652ce0310e9a62baf0e86b538a1383ee01ce197693650e28211d380cd5242ee",
+      "size": 9670
     },
     {
       "path": "github-quality-governance/integrations/python/gqg_skill_loader.py",
       "sha256": "9bc95cb95aa1ed55eb903ff51bd68da32ec921d4b543a4716b64b72c0396db81",
       "size": 2260
+    },
+    {
+      "path": "github-quality-governance/modes/contracts.json",
+      "sha256": "e4afc8e386a932ed6f995eb182eeb2feb4e3b6b308702b7d4a0b42e51e34ac9e",
+      "size": 6373
     },
     {
       "path": "github-quality-governance/policies/agent-governance.md",
@@ -261,7 +336,7 @@
     },
     {
       "path": "github-quality-governance/policies/invocation-routing.md",
-      "sha256": "5adca07e44bf1e96c70c67909f2f3cd52b00821733f8bab6db029f115c4d6fbc",
+      "sha256": "2714a95ae1f4227044860db37f892e7fb9f98e4a84a2c7a3c2fda4db65fd875d",
       "size": 4144
     },
     {
@@ -310,6 +385,11 @@
       "size": 1767
     },
     {
+      "path": "github-quality-governance/schemas/gqg-modes.schema.json",
+      "sha256": "da4198d9dfdd72e7d17d43161413a7ef274c94e1aed6db4f8766152a818df55c",
+      "size": 1247
+    },
+    {
       "path": "github-quality-governance/schemas/gqg-report.schema.json",
       "sha256": "41f76e1af49790fb50ecb555baaa5aab386dc108da474390c9c8ce6ae3251def",
       "size": 3499
@@ -326,13 +406,13 @@
     },
     {
       "path": "github-quality-governance/scripts/gqg.py",
-      "sha256": "92eb35e4f036f348d4e1eac40636bb769e7fbfd1befc4402a71b22773a8c20c4",
-      "size": 81573
+      "sha256": "f180e7e48ec8aa554b530b811f21a5ec2bbc58eb2b900123090f6efdcea2c607",
+      "size": 91483
     },
     {
       "path": "github-quality-governance/scripts/gqg_docs.py",
-      "sha256": "04851a61f499094f7525dca8b1753b5d79b0e5f74ca6345ba00a72121d046aba",
-      "size": 88852
+      "sha256": "841da5506d6b49843de10f3d4c4462044cf394992cc787750f4b342f80ce9145",
+      "size": 95294
     },
     {
       "path": "github-quality-governance/scripts/gqg_github.py",
@@ -341,13 +421,13 @@
     },
     {
       "path": "github-quality-governance/scripts/gqg_profiles.py",
-      "sha256": "902e9b84f0dd4607d6fc559214c895c15cd360b0fa3c402deabb576d90ee6724",
-      "size": 49814
+      "sha256": "c131b1ed1be922c465102eaff556a2ab37f3b0a0171e0bfb0287e66090a1b068",
+      "size": 60827
     },
     {
       "path": "github-quality-governance/scripts/gqg_self_verifier.py",
-      "sha256": "2f3f3cce3101b16746a19a1b7520acf799d1de7f70381a1e6a7cf339cd783990",
-      "size": 10939
+      "sha256": "55bf14b49d302a9c79b3515ed9eeec204df98bb00dfc29173d64b085b2a63f4b",
+      "size": 19147
     },
     {
       "path": "github-quality-governance/scripts/quality-check.ps1",

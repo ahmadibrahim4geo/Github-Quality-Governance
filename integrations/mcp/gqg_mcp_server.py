@@ -26,10 +26,14 @@ import gqg_docs  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
 
+READ_ONLY_ANNOTATIONS = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
+MUTATING_ANNOTATIONS = {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
+
 TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gqg_discover",
         "description": "Read-only repository discovery: Git baseline, detected profiles, and tool probes.",
+        "annotations": READ_ONLY_ANNOTATIONS,
         "inputSchema": {
             "type": "object",
             "properties": {"repo": {"type": "string", "description": "Path to repository"}},
@@ -39,6 +43,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gqg_audit",
         "description": "Read-only security, secret, prompt-injection, and GitHub Actions workflow audit.",
+        "annotations": READ_ONLY_ANNOTATIONS,
         "inputSchema": {
             "type": "object",
             "properties": {"repo": {"type": "string"}},
@@ -48,6 +53,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gqg_docs_plan",
         "description": "Read-only documentation & multi-level HTML graph discovery and sync plan.",
+        "annotations": READ_ONLY_ANNOTATIONS,
         "inputSchema": {
             "type": "object",
             "properties": {"repo": {"type": "string"}},
@@ -57,6 +63,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gqg_docs_verify",
         "description": "Read-only verification of README, index.html, linked HTML graph, fragments, case sensitivity, and translations.",
+        "annotations": READ_ONLY_ANNOTATIONS,
         "inputSchema": {
             "type": "object",
             "properties": {"repo": {"type": "string"}},
@@ -66,6 +73,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gqg_docs_sync",
         "description": "Mutating documentation sync across README, landing index.html, and linked pages (requires confirm=true).",
+        "annotations": MUTATING_ANNOTATIONS,
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -78,6 +86,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gqg_gates",
         "description": "Read-only G01-G12 quality gate evaluation.",
+        "annotations": READ_ONLY_ANNOTATIONS,
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -91,6 +100,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gqg_classify_failure",
         "description": "Classify failure log excerpt into the 15 canonical GQG root-cause categories.",
+        "annotations": READ_ONLY_ANNOTATIONS,
         "inputSchema": {
             "type": "object",
             "properties": {"log_text": {"type": "string"}},
@@ -102,6 +112,7 @@ TOOLS: List[Dict[str, Any]] = [
 RESOURCES: List[Dict[str, str]] = [
     {"uri": "gqg://skill/core", "name": "SKILL.md", "mimeType": "text/markdown", "rel": "SKILL.md"},
     {"uri": "gqg://gates/spec", "name": "Quality Gates G01-G12", "mimeType": "application/json", "rel": "quality-gates/gates.json"},
+    {"uri": "gqg://modes/contracts", "name": "Operating Mode Contracts", "mimeType": "application/json", "rel": "modes/contracts.json"},
     {"uri": "gqg://profiles/spec", "name": "Project Profiles", "mimeType": "application/json", "rel": "profiles/profiles.json"},
     {"uri": "gqg://compatibility/registry", "name": "Compatibility Registry", "mimeType": "application/json", "rel": "compatibility/registry.json"},
 ]

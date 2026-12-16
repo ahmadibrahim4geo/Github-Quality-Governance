@@ -14,7 +14,7 @@
         <span class="badge">MCP · Preflight · Self-Check</span>
         <div class="nav-links">
           <a href="index.html">الأدلة</a>
-          <a href="../../guides/mcp-and-ci.html">English</a>
+          <a href="../../guides/mcp-and-ci.html" data-set-lang="en">English</a>
         </div>
       </div>
       <div class="breadcrumb"><a href="../../index.html">الرئيسية</a> / <a href="index.html">الأدلة</a> / MCP وCI</div>
@@ -28,12 +28,15 @@
       <h2>فحص الفهرس والالتزامات الصادرة</h2>
       <pre dir="ltr"><code>python scripts/gqg.py preflight --repo . --staged</code>
 <code>python scripts/gqg.py preflight --repo . --commit HEAD</code>
-<code>python scripts/gqg.py self-check --repo .</code></pre>
+<code>python scripts/gqg.py self-check --repo .</code>
+<code>python scripts/gqg.py mode-check --mode "GQG Audit" --action read</code>
+<code>python scripts/gqg.py license-audit --repo .</code>
+<code>python scripts/gqg.py benchmark-accuracy --repo .</code></pre>
     </section>
 
     <section class="doc-section" id="mcp">
-      <h2>خادم Stdio MCP</h2>
-      <p>تشغيل خادم JSON-RPC 2.0 عبر stdio مع فصل أدوات القراءة عن أداة المزامنة المحمية <code>gqg_docs_sync</code> (تتطلب <code>confirm=true</code>):</p>
+      <h2>خادم Stdio MCP وحزم المضيفين الرسمية</h2>
+      <p>تشغيل خادم JSON-RPC 2.0 عبر stdio مع وسوم <code>readOnlyHint</code> القياسية وفصل أدوات القراءة عن أداة المزامنة المحمية <code>gqg_docs_sync</code> (تتطلب <code>confirm=true</code>)، ومزامنة حزم <code>.mcp.json</code> و<code>agents/openai.yaml</code> و<code>.claude-plugin/plugin.json</code> و<code>.cursor-plugin/plugin.json</code> و<code>gemini-extension.json</code> و<code>adapters/opencode/opencode.json</code> عبر <code>sync-adapters</code>:</p>
       <pre dir="ltr"><code>python integrations/mcp/gqg_mcp_server.py</code></pre>
     </section>
   </main>

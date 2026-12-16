@@ -45,6 +45,8 @@ PLATFORM_PATHS: Dict[str, Dict[str, str]] = {
     "goose": {"project": ".goose/skills", "user": "~/.config/goose/skills"},
     "qwen": {"project": ".qwen/skills", "user": "~/.qwen/skills"},
     "kimi": {"project": ".kimi/skills", "user": "~/.kimi/skills"},
+    "devin": {"project": ".devin/skills", "user": "~/.devin/skills"},
+    "deepseek": {"project": ".agents/skills", "user": "~/.agents/skills"},
 }
 
 INSTALL_ITEMS = [
@@ -55,6 +57,13 @@ INSTALL_ITEMS = [
     "CHANGELOG.md",
     "LICENSE",
     "VERSION",
+    ".mcp.json",
+    "gemini-extension.json",
+    ".claude-plugin",
+    ".cursor-plugin",
+    "agents",
+    "assets",
+    "modes",
     "policies",
     "quality-gates",
     "profiles",

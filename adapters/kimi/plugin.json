@@ -1,0 +1,14 @@
+{
+  "name": "github-quality-governance",
+  "version": "1.2.0",
+  "description": "GitHub Quality Governance (GQG) skill and stdio MCP tool server.",
+  "skills": ".",
+  "mcpServers": {
+    "github-quality-governance": {
+      "command": "python",
+      "args": [
+        "integrations/mcp/gqg_mcp_server.py"
+      ]
+    }
+  }
+}

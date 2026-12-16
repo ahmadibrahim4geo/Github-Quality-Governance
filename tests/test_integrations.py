@@ -74,8 +74,10 @@ class TestIntegrations(unittest.TestCase):
         responses = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
         by_id = {r["id"]: r for r in responses}
         self.assertEqual(by_id[1]["result"]["serverInfo"]["name"], "github-quality-governance")
-        tool_names = {t["name"] for t in by_id[2]["result"]["tools"]}
-        self.assertTrue({"gqg_discover", "gqg_audit", "gqg_docs_plan", "gqg_docs_verify", "gqg_docs_sync", "gqg_gates"}.issubset(tool_names))
+        tool_by_name = {t["name"]: t for t in by_id[2]["result"]["tools"]}
+        self.assertTrue({"gqg_discover", "gqg_audit", "gqg_docs_plan", "gqg_docs_verify", "gqg_docs_sync", "gqg_gates"}.issubset(tool_by_name))
+        self.assertTrue(tool_by_name["gqg_docs_verify"]["annotations"]["readOnlyHint"])
+        self.assertFalse(tool_by_name["gqg_docs_sync"]["annotations"]["readOnlyHint"])
         disc_payload = json.loads(by_id[3]["result"]["content"][0]["text"])
         self.assertIn("ai-skill", disc_payload["detected_profiles"])
         # Mutating tool gqg_docs_sync must be refused when confirm != true

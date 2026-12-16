@@ -11,10 +11,10 @@
   <header class="hero">
     <div class="container">
       <div class="topbar">
-        <span class="badge" data-ar="الإصدار المنشور V1.1.0 · متحقق منه" data-en="Published Release V1.1.0 · Verified">الإصدار المنشور V1.1.0 · متحقق منه</span>
+        <span class="badge" data-ar="الإصدار الحالي V1.2.0 · آخر إصدار منشور v1.1.0" data-en="V1.2.0 Dev · Latest Release v1.1.0">الإصدار الحالي V1.2.0 · آخر إصدار منشور v1.1.0</span>
         <div class="nav-links">
-          <a href="guides/index.html" data-ar="الأدلة (English)" data-en="Guides (EN)">الأدلة (English)</a>
-          <a href="ar/index.html" data-ar="البوابة العربية" data-en="Arabic Portal">البوابة العربية</a>
+          <a href="guides/index.html" data-set-lang="en" data-ar="الأدلة (English)" data-en="Guides (EN)">الأدلة (English)</a>
+          <a href="ar/index.html" data-set-lang="ar" data-ar="البوابة العربية" data-en="Arabic Portal">البوابة العربية</a>
           <button id="lang-toggle" class="lang-btn" type="button" lang="en">English</button>
         </div>
       </div>
@@ -24,8 +24,8 @@
         مهارة هندسية مستقلة ومحايدة للمنصة والنموذج لإدارة بوابات الجودة الـ 12، ومزامنة README والمواقع متعددة الصفحات تلقائيًا، والتحقق قبل الرفع، وتأمين إجراءات GitHub Actions، وتحليل جذور الأعطال، وضمان سلامة الحزم والإصدارات.
       </p>
       <div class="actions">
-        <a class="btn primary" href="guides/index.html" data-ar="تصفح الأدلة الفنية" data-en="Browse Technical Guides">تصفح الأدلة الفنية</a>
-        <a class="btn secondary" href="ar/index.html" data-ar="الدليل العربي الكامل" data-en="Full Arabic Guide">الدليل العربي الكامل</a>
+        <a class="btn primary" href="ar/guides/index.html" data-href-ar="ar/guides/index.html" data-href-en="guides/index.html" data-ar="تصفح الأدلة الفنية" data-en="Browse Technical Guides">تصفح الأدلة الفنية</a>
+        <a class="btn secondary" href="ar/index.html" data-set-lang="ar" data-ar="الدليل العربي الكامل" data-en="Full Arabic Guide">الدليل العربي الكامل</a>
         <a class="btn secondary" href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.1.0" data-ar="تنزيل آخر إصدار منشور v1.1.0" data-en="Download Latest Release v1.1.0">تنزيل آخر إصدار منشور v1.1.0</a>
         <a class="btn secondary" href="https://github.com/ahmadibrahim4geo/Github-Quality-Governance" data-ar="عرض المستودع على GitHub" data-en="View Repository on GitHub">عرض المستودع على GitHub</a>
       </div>
@@ -39,21 +39,21 @@
         <p data-ar="تحديث README.md وإنشاء docs/index.html مع حماية صفحات التطبيقات، وتتبع كل الروابط والموارد وروابط الأقسام واللغات عبر جميع المستويات." data-en="Synchronizes README.md and docs/index.html while protecting live app entrypoints, traversing multi-level HTML links, assets, fragments, case sensitivity, and translations.">
           تحديث README.md وإنشاء docs/index.html مع حماية صفحات التطبيقات، وتتبع كل الروابط والموارد وروابط الأقسام واللغات عبر جميع المستويات.
         </p>
-        <a class="card-link" href="guides/docs-governance.html" data-ar="دليل حوكمة التوثيق ←" data-en="Docs Governance Guide →">دليل حوكمة التوثيق ←</a>
+        <a class="card-link" href="guides/docs-governance.html" data-href-ar="ar/guides/docs-governance.html" data-href-en="guides/docs-governance.html" data-ar="دليل حوكمة التوثيق ←" data-en="Docs Governance Guide →">دليل حوكمة التوثيق ←</a>
       </article>
       <article class="card">
         <h2 data-ar="12 بوابة جودة و14 وضع تشغيل" data-en="12 Quality Gates & 14 Modes">12 بوابة جودة و14 وضع تشغيل</h2>
-        <p data-ar="تغطية كاملة من الاكتشاف وفحص التبعيات والبناء حتى ما قبل الرفع، والتكامل البعيد على الالتزام الدقيق، وما بعد النشر دون تحويل التخطي إلى نجاح." data-en="Structured lifecycle from discovery, dependency audits, and builds to preflight, exact-SHA remote CI, and post-release checks without turning skips into passes.">
-          تغطية كاملة من الاكتشاف وفحص التبعيات والبناء حتى ما قبل الرفع، والتكامل البعيد على الالتزام الدقيق، وما بعد النشر دون تحويل التخطي إلى نجاح.
+        <p data-ar="تغطية كاملة من الاكتشاف وفحص التبعيات والتراخيص والبناء حتى ما قبل الرفع، وعقود الأوضاع الـ14 الرسمية، والتكامل البعيد، وما بعد النشر." data-en="Structured lifecycle from discovery, dependency/license audits, and builds to formal 14-mode contracts, preflight, exact-SHA remote CI, and post-release checks.">
+          تغطية كاملة من الاكتشاف وفحص التبعيات والتراخيص والبناء حتى ما قبل الرفع، وعقود الأوضاع الـ14 الرسمية، والتكامل البعيد، وما بعد النشر.
         </p>
-        <a class="card-link" href="guides/gates-and-modes.html" data-ar="مرجع البوابات والأوضاع ←" data-en="Gates & Modes Reference →">مرجع البوابات والأوضاع ←</a>
+        <a class="card-link" href="guides/gates-and-modes.html" data-href-ar="ar/guides/gates-and-modes.html" data-href-en="guides/gates-and-modes.html" data-ar="مرجع البوابات والأوضاع ←" data-en="Gates & Modes Reference →">مرجع البوابات والأوضاع ←</a>
       </article>
       <article class="card">
         <h2 data-ar="الحوكمة الذاتية وخادم MCP" data-en="Self-Verification & MCP Server">الحوكمة الذاتية وخادم MCP</h2>
-        <p data-ar="تحقق مستقل يرفض المحركات المتساهلة، واختبارات دفع محلية لمستودع bare، وخادم MCP قياسي عبر stdio يفصل القراءة عن المزامنة المحمية." data-en="Independent verifier rejecting permissive engines, offline bare-repo preflight tests, and a zero-dependency stdio MCP server separating read tools from guarded sync.">
-          تحقق مستقل يرفض المحركات المتساهلة، واختبارات دفع محلية لمستودع bare، وخادم MCP قياسي عبر stdio يفصل القراءة عن المزامنة المحمية.
+        <p data-ar="تحقق مستقل وقياس دقة الفاحص، وتخزين مؤقت مرتبط بالبصمة، وحزم رسمية لـ Codex وClaude وCursor وGemini وWindsurf وCopilot وOpenCode، وخادم stdio MCP." data-en="Independent verifier, accuracy benchmarks, fingerprinted evidence cache, official manifests for Codex, Claude, Cursor, Gemini, Windsurf, Copilot, OpenCode, and stdio MCP.">
+          تحقق مستقل وقياس دقة الفاحص، وتخزين مؤقت مرتبط بالبصمة، وحزم رسمية لـ Codex وClaude وCursor وGemini وWindsurf وCopilot وOpenCode، وخادم stdio MCP.
         </p>
-        <a class="card-link" href="guides/mcp-and-ci.html" data-ar="دليل MCP وPreflight ←" data-en="MCP & Preflight Guide →">دليل MCP وPreflight ←</a>
+        <a class="card-link" href="guides/mcp-and-ci.html" data-href-ar="ar/guides/mcp-and-ci.html" data-href-en="guides/mcp-and-ci.html" data-ar="دليل MCP وPreflight ←" data-en="MCP & Preflight Guide →">دليل MCP وPreflight ←</a>
       </article>
       <article class="card">
         <h2 data-ar="35 ملف تعريف وتوافق من 6 طبقات" data-en="35 Profiles & 6-Layer Compatibility">35 ملف تعريف وتوافق من 6 طبقات</h2>

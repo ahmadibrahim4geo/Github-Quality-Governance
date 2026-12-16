@@ -1549,6 +1549,19 @@ def plan_docs_sync(
     for prot in discovery["protected_app_entrypoints"]:
         actions.append({"path": prot, "status": "EXCLUDED", "reason": "Protected live application entrypoint."})
 
+    # Optional redirect stubs for moved HTML pages + sitemap.xml & search-index.json regeneration
+    docs_cfg = (_load_gqg_config(repo_path).get("docs") or {})
+    if docs_cfg.get("generate_redirects"):
+        for old_rel, new_rel in sorted(renames.items()):
+            if old_rel.endswith((".html", ".htm")) and new_rel.endswith((".html", ".htm")) and old_rel not in candidate_writes:
+                candidate_writes[old_rel] = generate_redirect_stub(old_rel, new_rel)
+                actions.append({"path": old_rel, "status": "CREATED", "reason": f"Generated redirect stub to {new_rel}."})
+    for art_rel, art_content, art_reason in _build_site_artifacts(repo_path, discovery, graph, docs_cfg, candidate_writes):
+        cur_txt = _read_text(repo_path / art_rel) if (repo_path / art_rel).is_file() else None
+        if cur_txt != art_content:
+            candidate_writes[art_rel] = art_content
+            actions.append({"path": art_rel, "status": "UPDATED" if cur_txt is not None else "CREATED", "reason": art_reason})
+
     return {
         "discovery": discovery,
         "facts": facts,
@@ -1557,6 +1570,111 @@ def plan_docs_sync(
         "candidate_files": candidate_writes,
         "renames_detected": renames,
     }
+
+
+META_REFRESH_RE = re.compile(
+    r"""<meta[^>]+http-equiv\s*=\s*["']refresh["'][^>]+content\s*=\s*["'][^"']*url\s*=\s*([^"';\s]+)""",
+    re.IGNORECASE,
+)
+
+
+def generate_redirect_stub(old_rel: str, new_rel: str) -> str:
+    """Create a deterministic HTML redirect page preserving legacy public URLs."""
+    rel_href = os.path.relpath(new_rel, Path(old_rel).parent.as_posix()).replace("\\", "/")
+    esc = html.escape(rel_href, quote=True)
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n<head>\n  <meta charset="UTF-8">\n'
+        f'  <meta http-equiv="refresh" content="0; url={esc}">\n'
+        f'  <link rel="canonical" href="{esc}">\n'
+        "  <title>Redirecting...</title>\n</head>\n<body>\n"
+        f'  <p>This page moved to <a href="{esc}">{esc}</a>.</p>\n'
+        "</body>\n</html>\n"
+    )
+
+
+def detect_redirect_loops(repo_path: Path, html_files: List[str]) -> List[str]:
+    """Detect redirect loops (A->A or A->B->A) and broken meta-refresh redirect targets."""
+    edges: Dict[str, str] = {}
+    errors: List[str] = []
+    for rel in html_files:
+        p = repo_path / rel
+        if not p.is_file():
+            continue
+        m = META_REFRESH_RE.search(_read_text(p))
+        if not m:
+            continue
+        raw = m.group(1).strip().strip("'\"")
+        if raw.startswith(("http://", "https://")):
+            continue
+        target = (p.parent / raw.split("#", 1)[0].split("?", 1)[0]).resolve()
+        if not target.is_relative_to(repo_path.resolve()) or not target.is_file():
+            errors.append(f"Broken redirect target in {rel}: {raw}")
+            continue
+        edges[rel] = target.relative_to(repo_path.resolve()).as_posix()
+    for start in sorted(edges):
+        seen: Set[str] = set()
+        curr: Optional[str] = start
+        while curr in edges:
+            if curr in seen:
+                errors.append(f"Redirect loop detected involving {start} -> {curr}")
+                break
+            seen.add(curr)
+            curr = edges[curr]
+    return errors
+
+
+def _build_site_artifacts(
+    repo_path: Path,
+    discovery: Dict[str, Any],
+    graph: Dict[str, Any],
+    docs_cfg: Dict[str, Any],
+    candidate_writes: Dict[str, str],
+) -> List[Tuple[str, str, str]]:
+    """Regenerate sitemap.xml and search-index.json deterministically when present or enabled."""
+    docs_root = discovery["docs_root"]
+    if docs_root == ".":
+        return []
+    artifacts: List[Tuple[str, str, str]] = []
+    base_url = str(docs_cfg.get("base_url", "")).rstrip("/")
+    pages = sorted(p for p in graph.get("pages", {}) if p.startswith(docs_root + "/") and p not in graph.get("archive_pages", []))
+    sitemap_rel = f"{docs_root}/sitemap.xml"
+    if docs_cfg.get("sitemap") or (repo_path / sitemap_rel).is_file():
+        url_lines = []
+        for p in pages:
+            sub = p[len(docs_root) + 1 :]
+            loc = f"{base_url}/{sub}" if base_url else sub
+            url_lines.append(f"  <url><loc>{html.escape(loc)}</loc></url>")
+        xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(url_lines) + "\n</urlset>\n"
+        artifacts.append((sitemap_rel, xml, "Regenerated deterministic sitemap.xml from documentation graph."))
+    search_rel = f"{docs_root}/search-index.json"
+    if docs_cfg.get("search_index") or (repo_path / search_rel).is_file():
+        entries = []
+        for p in pages:
+            pinfo = graph["pages"].get(p, {})
+            raw_html = candidate_writes.get(p) or (_read_text(repo_path / p) if (repo_path / p).is_file() else "")
+            headings = [re.sub(r"<[^>]+>", "", h).strip() for h in re.findall(r"<h[1-3][^>]*>(.*?)</h[1-3]>", raw_html, re.IGNORECASE | re.DOTALL)]
+            entries.append({"path": p[len(docs_root) + 1 :], "title": pinfo.get("title", ""), "language": pinfo.get("language", "en"), "dir": pinfo.get("dir", "ltr"), "headings": [h for h in headings if h]})
+        artifacts.append((search_rel, json.dumps({"pages": entries}, indent=2, ensure_ascii=False) + "\n", "Regenerated deterministic search-index.json from documentation graph."))
+    return artifacts
+
+
+def check_cache_busting_and_artifacts(repo_path: Path, discovery: Dict[str, Any], graph: Dict[str, Any]) -> Tuple[List[str], List[str]]:
+    """Verify redirect loops, stale ?v= asset cache-busting hashes, and visual screenshot freshness."""
+    errors = detect_redirect_loops(repo_path, discovery.get("html_files", []))
+    warnings: List[str] = []
+    v_re = re.compile(r"""(?:href|src)\s*=\s*["']([^"'?#]+\.(?:css|js))\?v=([a-f0-9]{6,16})["']""", re.IGNORECASE)
+    for rel in discovery.get("html_files", []):
+        p = repo_path / rel
+        if not p.is_file():
+            continue
+        for asset_ref, token in v_re.findall(_read_text(p)):
+            asset_path = (p.parent / asset_ref).resolve()
+            if asset_path.is_file() and asset_path.is_relative_to(repo_path.resolve()):
+                expected = hashlib.sha256(asset_path.read_bytes()).hexdigest()[: len(token)]
+                if expected != token.lower():
+                    errors.append(f"Stale asset cache-busting token in {rel}: {asset_ref}?v={token} (expected {expected})")
+    return errors, warnings
 
 
 def write_docs_registry(repo_path: Path, verification: Dict[str, Any], actions: List[Dict[str, str]]) -> Path:
@@ -1793,6 +1911,10 @@ def verify_docs(repo_path: Path, skill_root: Optional[Path] = None, profiles: Op
 
     for aw in graph["a11y_warnings"]:
         warnings.append(f"Accessibility note in {aw['file']}: {aw['issue']} ({aw['count']})")
+
+    ext_errors, ext_warnings = check_cache_busting_and_artifacts(repo_path, discovery, graph)
+    errors.extend(ext_errors)
+    warnings.extend(ext_warnings)
 
     return {
         "ok": len(errors) == 0,

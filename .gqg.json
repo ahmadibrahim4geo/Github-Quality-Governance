@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "profiles": ["ai-skill", "ai-agent", "python"],
   "preferred_response_language": "en",
   "strict_actions_pinning": true,
@@ -11,6 +11,9 @@
     "languages": ["en", "ar"],
     "primary_language": "en",
     "clean_urls": true,
+    "sitemap": true,
+    "search_index": true,
+    "base_url": "https://ahmadibrahim4geo.github.io/Github-Quality-Governance",
     "published_release": {
       "tag": "v1.1.0",
       "url": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.1.0"

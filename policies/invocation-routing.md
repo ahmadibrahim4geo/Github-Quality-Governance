@@ -47,7 +47,7 @@ Only direct user prompts (or explicit host skill dispatch) authorize activation.
 ## 5. Activation Announcement
 
 Every activation must begin with:
-- **Skill:** `GitHub Quality Governance (GQG) v<VERSION>` (matching `VERSION`, e.g., `v1.1.0`)
+- **Skill:** `GitHub Quality Governance (GQG) v<VERSION>` (matching `VERSION`, e.g., `v1.2.0`)
 - **Mode:** `<Selected Operating Mode>`
 - **Scope:** `<Repository / Branch / Target Files or Read-Only>`
 

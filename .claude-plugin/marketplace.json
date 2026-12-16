@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gqg-marketplace",
+  "description": "Official repository catalog for the GitHub Quality Governance (GQG) universal engineering skill.",
+  "owner": {
+    "name": "Ahmad Ibrahim"
+  },
+  "plugins": [
+    {
+      "name": "github-quality-governance",
+      "description": "Universal 12-gate engineering governance, automatic documentation parity, security auditing, and release verification.",
+      "version": "1.2.0",
+      "author": {
+        "name": "Ahmad Ibrahim"
+      },
+      "category": "developer-tools",
+      "source": "./"
+    }
+  ]
+}

@@ -936,10 +936,134 @@ def desired_adapters(version: str) -> Dict[str, str]:
         "- Philosophy: Validate Locally. Integrate Safely. Deliver Reliably.\n"
         "- Language Policy: English by Design — Multilingual by Interaction.\n"
         "- Local Validation Entry Point: `python scripts/quality-check.py`\n"
+        "- Automatic Documentation Rule: Plan, sync, and verify `README.md`, `index.html`, linked HTML pages, assets, and translations on every mutating task.\n"
         "- Gates: G01-G12 with strict statuses (PASS, FAIL, BLOCKED, NOT RUN, NOT APPLICABLE, WARNING, PENDING VERIFICATION).\n"
         "- Prohibitions: Never fabricate test results, skip mandatory gates, use `--no-verify`, force-push without permission, or leak secrets.\n"
     )
+    claude_plugin = json.dumps(
+        {
+            "name": "github-quality-governance",
+            "displayName": "GitHub Quality Governance (GQG)",
+            "version": version,
+            "description": "Universal 12-gate engineering governance, automatic documentation parity, security auditing, and release verification skill.",
+            "author": {"name": "Ahmad Ibrahim"},
+            "license": "MIT",
+            "homepage": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance",
+            "keywords": ["github", "quality-gates", "ci-cd", "documentation", "security", "mcp", "agent-skills"],
+            "skills": ".",
+            "commands": "./adapters/claude/commands",
+            "mcpServers": "./.mcp.json",
+        },
+        indent=2,
+    ) + "\n"
+    claude_marketplace = json.dumps(
+        {
+            "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+            "name": "gqg-marketplace",
+            "description": "Official repository catalog for the GitHub Quality Governance (GQG) universal engineering skill.",
+            "owner": {"name": "Ahmad Ibrahim"},
+            "plugins": [
+                {
+                    "name": "github-quality-governance",
+                    "description": "Universal 12-gate engineering governance, automatic documentation parity, security auditing, and release verification.",
+                    "version": version,
+                    "author": {"name": "Ahmad Ibrahim"},
+                    "category": "developer-tools",
+                    "source": "./",
+                }
+            ],
+        },
+        indent=2,
+    ) + "\n"
+    cursor_plugin = json.dumps(
+        {
+            "name": "github-quality-governance",
+            "displayName": "GitHub Quality Governance (GQG)",
+            "version": version,
+            "description": "Universal 12-gate CI/CD, documentation parity, security, and release governance skill.",
+            "license": "MIT",
+            "homepage": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance",
+            "rules": "./adapters/cursor/gqg.mdc",
+            "skills": ".",
+            "mcpServers": "./.mcp.json",
+        },
+        indent=2,
+    ) + "\n"
+    gemini_ext = json.dumps(
+        {
+            "name": "github-quality-governance",
+            "version": version,
+            "description": "Universal 12-gate CI/CD, automatic documentation synchronization, security, and release verification extension.",
+            "contextFileName": "AGENTS.md",
+            "skills": ".",
+            "mcpServers": {
+                "github-quality-governance": {
+                    "command": "python",
+                    "args": ["integrations/mcp/gqg_mcp_server.py"],
+                }
+            },
+        },
+        indent=2,
+    ) + "\n"
+    root_mcp = json.dumps(
+        {
+            "mcpServers": {
+                "github-quality-governance": {
+                    "command": "python",
+                    "args": ["integrations/mcp/gqg_mcp_server.py"],
+                }
+            }
+        },
+        indent=2,
+    ) + "\n"
+    opencode_cfg = json.dumps(
+        {
+            "$schema": "https://opencode.ai/config.json",
+            "mcp": {
+                "servers": {
+                    "github-quality-governance": {
+                        "type": "local",
+                        "command": ["python", "integrations/mcp/gqg_mcp_server.py"],
+                        "disabled": False,
+                    }
+                }
+            },
+        },
+        indent=2,
+    ) + "\n"
+    kimi_plugin = json.dumps(
+        {
+            "name": "github-quality-governance",
+            "version": version,
+            "description": "GitHub Quality Governance (GQG) skill and stdio MCP tool server.",
+            "skills": ".",
+            "mcpServers": {
+                "github-quality-governance": {
+                    "command": "python",
+                    "args": ["integrations/mcp/gqg_mcp_server.py"],
+                }
+            },
+        },
+        indent=2,
+    ) + "\n"
+    openai_yaml = (
+        "interface:\n"
+        '  display_name: "GitHub Quality Governance (GQG)"\n'
+        '  short_description: "12-gate CI/CD, docs parity, security, and release governance."\n'
+        '  icon_small: "./assets/gqg-icon.svg"\n'
+        '  icon_large: "./assets/gqg-icon.svg"\n'
+        '  brand_color: "#2563EB"\n'
+        '  default_prompt: "Use $github-quality-governance to audit repository quality gates, docs parity, and pre-push readiness."\n\n'
+        "policy:\n"
+        "  allow_implicit_invocation: true\n"
+    )
     return {
+        ".mcp.json": root_mcp,
+        ".claude-plugin/plugin.json": claude_plugin,
+        ".claude-plugin/marketplace.json": claude_marketplace,
+        ".cursor-plugin/plugin.json": cursor_plugin,
+        "gemini-extension.json": gemini_ext,
+        "agents/openai.yaml": openai_yaml,
         "adapters/cursor/gqg.mdc": (
             "---\n"
             "description: GitHub Quality Governance (GQG) — CI/CD, pre-push validation, and 12-gate quality assurance.\n"
@@ -947,8 +1071,28 @@ def desired_adapters(version: str) -> Dict[str, str]:
             "alwaysApply: false\n"
             "---\n\n" + core_note
         ),
-        "adapters/windsurf/gqg.md": core_note,
+        "adapters/windsurf/gqg.md": (
+            "---\n"
+            "trigger: model_decision\n"
+            "description: GitHub Quality Governance (GQG) — CI/CD, automatic documentation parity, security, and 12-gate quality assurance.\n"
+            "---\n\n" + core_note
+        ),
         "adapters/github-copilot/copilot-instructions.md": core_note,
+        "adapters/github-copilot/gqg.instructions.md": (
+            "---\n"
+            "name: github-quality-governance\n"
+            'description: "GitHub Quality Governance (GQG) 12-gate quality assurance, automatic documentation parity, and pre-push verification."\n'
+            'applyTo: "**"\n'
+            "---\n\n" + core_note
+        ),
+        "adapters/github-copilot/gqg.agent.md": (
+            "---\n"
+            "name: github-quality-governance\n"
+            'description: "Quality governance specialist enforcing G01-G12, automatic docs synchronization, security auditing, and release integrity."\n'
+            "---\n\n"
+            f"# GitHub Quality Governance (GQG) Agent v{version}\n\n"
+            "Load `SKILL.md`, enforce `modes/contracts.json`, run `python scripts/gqg.py`, and never claim PASS without observed evidence.\n"
+        ),
         "adapters/github-copilot/gqg.prompt.md": (
             "---\n"
             "mode: agent\n"
@@ -962,6 +1106,9 @@ def desired_adapters(version: str) -> Dict[str, str]:
             "Activate `SKILL.md` (`github-quality-governance`), announce Mode and Scope, run `python scripts/gqg.py`, and report evidence bound to HEAD SHA.\n"
         ),
         "adapters/gemini/GEMINI.md": core_note,
+        "adapters/opencode/opencode.json": opencode_cfg,
+        "adapters/qwen/QWEN.md": core_note,
+        "adapters/kimi/plugin.json": kimi_plugin,
         "adapters/aider/CONVENTIONS.md": core_note,
         "adapters/continue/.continuerules": core_note,
         "adapters/cline-roo-kilo/gqg.md": core_note,
@@ -1007,6 +1154,13 @@ def collect_dist_files(skill_root: Path) -> List[Path]:
         "CHANGELOG.md",
         "LICENSE",
         "VERSION",
+        ".mcp.json",
+        "gemini-extension.json",
+        ".claude-plugin",
+        ".cursor-plugin",
+        "agents",
+        "assets",
+        "modes",
         "policies",
         "quality-gates",
         "profiles",
@@ -1567,6 +1721,36 @@ def run_preflight(
     }
 
 
+def enforce_mode_contract(skill_root: Path, mode: str, action: str = "read") -> Dict[str, Any]:
+    """Validate an action against the formal 14-mode contract in modes/contracts.json."""
+    contracts_path = skill_root / "modes" / "contracts.json"
+    if not contracts_path.is_file():
+        return {"allowed": False, "mode": mode, "action": action, "reason": "Missing modes/contracts.json."}
+    data = read_json(contracts_path)
+    by_id = {m["id"].lower(): m for m in data.get("modes", [])}
+    contract = by_id.get(mode.strip().lower())
+    if not contract:
+        return {"allowed": False, "mode": mode, "action": action, "reason": f"Unknown operating mode: {mode}"}
+    if action == "write" and not contract.get("allow_mutation", False):
+        return {
+            "allowed": False,
+            "mode": contract["id"],
+            "action": action,
+            "contract": contract,
+            "reason": f"Mutation rejected by contract: {contract['id']} has allow_mutation=false.",
+        }
+    allowed_tools = set(contract.get("allowed_tools", []))
+    if action not in allowed_tools:
+        return {
+            "allowed": False,
+            "mode": contract["id"],
+            "action": action,
+            "contract": contract,
+            "reason": f"Action '{action}' is not in allowed_tools for {contract['id']}.",
+        }
+    return {"allowed": True, "mode": contract["id"], "action": action, "contract": contract, "reason": "Action permitted by mode contract."}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="gqg", description="GitHub Quality Governance (GQG) CLI")
     parser.add_argument("--skill-root", type=Path, default=REPO_ROOT_DEFAULT, help="Path to GQG skill root")
@@ -1620,6 +1804,22 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p_self = sub.add_parser("self-check", help="Run independent self-governance verification on GQG")
     p_self.add_argument("--repo", type=Path, default=REPO_ROOT_DEFAULT)
+
+    p_mode = sub.add_parser("mode-check", help="Validate and enforce a formal 14-mode contract")
+    p_mode.add_argument("--mode", required=True)
+    p_mode.add_argument("--action", default="read")
+
+    p_lic = sub.add_parser("license-audit", help="Audit project/dependency licenses, SBOMs, and build provenance")
+    p_lic.add_argument("--repo", type=Path, default=Path.cwd())
+
+    p_bench = sub.add_parser("benchmark-accuracy", help="Measure evaluator precision/recall on positive+negative corpus")
+    p_bench.add_argument("--repo", type=Path, default=REPO_ROOT_DEFAULT)
+
+    p_elog = sub.add_parser("execution-log", help="Read or append resumable execution log entries under .gqg/")
+    p_elog.add_argument("--repo", type=Path, default=Path.cwd())
+    p_elog.add_argument("--step-id", default=None)
+    p_elog.add_argument("--status", default="PASS")
+    p_elog.add_argument("--summary", default="")
 
     p_gh = sub.add_parser("github-check", help="Inspect remote GitHub runs for exact target commit SHA (G10)")
     p_gh.add_argument("--require-workflow", action="append", help="Require this workflow name to succeed on the target SHA")
@@ -1720,6 +1920,32 @@ def main(argv: Optional[List[str]] = None) -> int:
         res = gqg_self_verifier.run_independent_self_check(args.repo.resolve())
         print(json.dumps(res, indent=2))
         return 0 if res["ok"] else 1
+
+    if args.command == "mode-check":
+        res = enforce_mode_contract(skill_root, args.mode, args.action)
+        print(json.dumps(res, indent=2))
+        return 0 if res["allowed"] else 1
+
+    if args.command == "license-audit":
+        res = gqg_profiles.audit_licenses_and_provenance(args.repo.resolve())
+        print(json.dumps(res, indent=2))
+        return 0 if res["status"] in {"PASS", "WARNING"} else 1
+
+    if args.command == "benchmark-accuracy":
+        import gqg_self_verifier  # noqa: E402
+
+        res = gqg_self_verifier.benchmark_evaluator_accuracy(args.repo.resolve())
+        print(json.dumps(res, indent=2))
+        return 0 if res["passed"] else 1
+
+    if args.command == "execution-log":
+        import gqg_self_verifier  # noqa: E402
+
+        repo = args.repo.resolve()
+        if args.step_id:
+            gqg_self_verifier.record_execution_step(repo, args.step_id, args.status, args.summary)
+        print(json.dumps(gqg_self_verifier.read_execution_log(repo), indent=2))
+        return 0
 
     if args.command == "github-check":
         import gqg_github  # noqa: E402

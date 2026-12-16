@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GQG 14-Mode Formal Contracts Schema",
+  "type": "object",
+  "required": ["version", "modes"],
+  "properties": {
+    "version": { "type": "string", "minLength": 5 },
+    "description": { "type": "string" },
+    "modes": {
+      "type": "array",
+      "minItems": 14,
+      "maxItems": 14,
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "allow_mutation", "auto_docs_sync", "allowed_tools", "required_outputs", "rejection_cases"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^GQG [A-Za-z]+$" },
+          "category": { "enum": ["read_only", "mutating", "gate_check", "conditional_mutating"] },
+          "allow_mutation": { "type": "boolean" },
+          "auto_docs_sync": { "enum": ["none", "verify_only", "sync_and_verify", "verify_strict_fail_on_drift", "verify_or_sync_on_authorized_fix"] },
+          "allowed_tools": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "required_outputs": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "rejection_cases": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        }
+      }
+    }
+  }
+}

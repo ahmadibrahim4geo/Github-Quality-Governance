@@ -1,0 +1,11 @@
+{
+  "name": "github-quality-governance",
+  "displayName": "GitHub Quality Governance (GQG)",
+  "version": "1.2.0",
+  "description": "Universal 12-gate CI/CD, documentation parity, security, and release governance skill.",
+  "license": "MIT",
+  "homepage": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance",
+  "rules": "./adapters/cursor/gqg.mdc",
+  "skills": ".",
+  "mcpServers": "./.mcp.json"
+}
