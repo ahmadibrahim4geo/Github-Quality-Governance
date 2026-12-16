@@ -20,6 +20,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Dict, List, Optional
@@ -182,6 +183,17 @@ def verify_installation(dest: Path) -> Dict[str, object]:
     }
 
 
+def _rename_with_retry(src: Path, dest: Path, attempts: int = 8) -> None:
+    for idx in range(attempts):
+        try:
+            src.rename(dest)
+            return
+        except PermissionError:
+            if idx == attempts - 1:
+                raise
+            time.sleep(0.05 * (idx + 1))
+
+
 def _swap_installation(staged: Path, dest: Path, *, force: bool) -> Optional[Path]:
     backup = None
     if dest.exists():
@@ -189,10 +201,10 @@ def _swap_installation(staged: Path, dest: Path, *, force: bool) -> Optional[Pat
             raise FileExistsError(f"Destination already exists: {dest}")
         backup = _backup_existing(dest, dest.parent / ".gqg-backups")
     try:
-        staged.rename(dest)
+        _rename_with_retry(staged, dest)
     except OSError:
         if backup and not dest.exists():
-            backup.rename(dest)
+            _rename_with_retry(backup, dest)
         raise
     return backup
 

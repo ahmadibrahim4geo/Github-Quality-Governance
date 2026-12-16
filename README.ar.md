@@ -1,12 +1,12 @@
 # حوكمة جودة المشاريع على جيت هاب (GQG)
 
 [![CI](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml)
-[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1)
+[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **تحقّق محليًا. ادمج بأمان. سلّم بثقة.**
 
-**النسخة الحالية (تطوير محلي):** `1.1.0` | **آخر إصدار منشور متحقق منه:** [v1.0.1](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
+**الإصدار الحالي:** `1.1.0` | **آخر إصدار منشور متحقق منه:** [v1.1.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.1.0) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
 
 **الروابط:** [بوابة التوثيق](docs/index.html) | [English README](README.md) | [الأدلة العربية](docs/ar/index.html)
 

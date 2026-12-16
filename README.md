@@ -1,12 +1,12 @@
 # GitHub Quality Governance (GQG)
 
 [![CI](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml)
-[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1)
+[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Validate Locally. Integrate Safely. Deliver Reliably.**
 
-**Version:** `1.1.0` (Local Development) | **Latest Published Release:** [v1.0.1](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1) | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
+**Version:** `1.1.0` | **Latest Published Release:** [v1.1.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.1.0) | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
 **Documentation:** [Documentation Portal](docs/index.html) | [Arabic README](README.ar.md) | [Guides](docs/guides/index.html)
 
 ---
@@ -157,7 +157,7 @@ python scripts/gqg.py classify-failure "AssertionError: expected 200 got 500"
 
 ## 15. Downloads
 
-Verified local development archives and checksums are generated in [dist/](dist/) (note: latest published GitHub Release is [v1.0.1](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1)):
+Verified release archives and checksums are generated in [dist/](dist/) and published under [v1.1.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.1.0):
 - `dist/github-quality-governance-1.1.0.zip`
 - `dist/manifest.json`
 - `dist/SHA256SUMS`
