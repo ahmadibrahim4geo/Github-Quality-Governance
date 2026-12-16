@@ -4,6 +4,25 @@ All notable changes to **GitHub Quality Governance (GQG)** are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-16
+
+### Added
+- Installed archives include both public README files and the linked showcase pages. Browser acceptance covers the GitHub Pages mount path and includes axe-core accessibility checks. Native site generator fixtures exercise clean builds and repeat synchronization.
+- **Automatic Documentation & Multi-Page Website Governance (`scripts/gqg_docs.py`):** Added `docs plan`, `docs sync`, `docs verify`, and `docs preview` commands covering `README.md` + language companions, automatic `docs/index.html` generation, live web-app `index.html` protection, multi-level HTML/CSS/JS graph traversal, `#fragment` validation, exact filename case-sensitivity checking on Windows/macOS, semantic & cross-language drift detection, atomic staging, and idempotency (`D01`–`D26`).
+- **Independent Self-Governance Verifier (`scripts/gqg_self_verifier.py`):** Added `self-check` with negative canary rejection tests (blocking permissive/always-pass candidate engines, stale subpages, and empty checksums), commit/environment/dependency-bound evidence fingerprinting & invalidation, and offline bare-repo multi-ref preflight verification.
+- **Deepened Profile, Dependency, Build & Monorepo Engine (`scripts/gqg_profiles.py`):** Added tool probing across the 35 profiles, dependency manifest CVE-scanner blocking (`G05`), real compiled/bundled build enforcement (`G06`), monorepo per-module test failure isolation (`G04`), and missing GIS runtime detection.
+- **Remote CI, Release & Post-Release Engine (`scripts/gqg_github.py`):** Added exact-SHA `G10` matching (`github-check`), `G11`/`G12` release & asset checksum verification, Dependabot base-branch drift detection, honest offline/rate-limit diagnostics, and regression capture.
+- **Real Stdio MCP Server (`integrations/mcp/gqg_mcp_server.py`):** Added zero-dependency JSON-RPC 2.0 stdio MCP server separating read-only tools from guarded mutating `gqg_docs_sync` (`confirm=true`), verified via live subprocess pipe tests and registered as `Adapter — Verified`.
+- **Staged Index & Outgoing Commit Preflight (`scripts/gqg.py preflight`):** Rejects code-only commits with unstaged modified docs and validates exact outgoing commit SHAs inside isolated clean `git archive` exports.
+- **Bilingual Public Documentation (`README.ar.md`, Multi-Page `docs/`):** Added `README.ar.md` and multi-level bilingual English/Arabic guide pages under `docs/` while keeping all internal skill files strictly English.
+
+### Fixed
+- Documentation synchronization verifies the candidate before replacing files and restores already written files after a partial failure. The local registry records page and fact changes across runs.
+- Distribution verification uses canonical line endings for PowerShell and website sources so Git checkouts and exported commits produce equivalent release content.
+- Staged preflight verifies a snapshot of the Git index. Native test failures in sibling stacks or nested modules can no longer be masked by an earlier passing test suite. Remote verification requires actual success on the latest matching workflow run and checks release asset digests.
+- **Version Drift Detection (`validate-skill --strict`):** Synchronized `AGENTS.md` and `policies/invocation-routing.md` version parity with `VERSION`, and enforced strict current-version parity checks while preserving historical changelog and published release references.
+- **Installed Skill Directory Isolation (`profiles/profiles.json`, `scripts/gqg.py`):** Excluded `.agents`, `.claude`, `.cursor`, `.gemini`, `.github/skills`, etc. during target project scanning so installed GQG skills never pollute host project discovery.
+
 ## [1.0.1] - 2026-12-15
 
 ### Fixed

@@ -95,6 +95,11 @@ class TestGatesAndClassifiers(unittest.TestCase):
             subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(root), check=True)
             subprocess.run(["git", "config", "user.name", "Test"], cwd=str(root), check=True)
             (root / "README.md").write_text("# Demo\n", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "index.html").write_text(
+                '<!DOCTYPE html><html lang="en" dir="ltr"><head><title>Demo</title></head><body><h1>Demo</h1></body></html>\n',
+                encoding="utf-8",
+            )
             tests_dir = root / "tests"
             tests_dir.mkdir()
             (tests_dir / "test_ok.py").write_text(
@@ -110,6 +115,26 @@ class TestGatesAndClassifiers(unittest.TestCase):
             report = gqg.evaluate_gates(root, REPO_ROOT, mode="GQG Preflight", run_tests=True)
             self.assertEqual(report["readiness_status"], "READY FOR PUSH")
             self.assertEqual((root / "README.md").read_text(encoding="utf-8"), "# Demo\n")
+
+    def test_missing_landing_index_fails_g08(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-b", "main"], cwd=str(root), capture_output=True, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(root), check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=str(root), check=True)
+            (root / "README.md").write_text("# Demo\n", encoding="utf-8")
+            tests_dir = root / "tests"
+            tests_dir.mkdir()
+            (tests_dir / "test_ok.py").write_text(
+                "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(1, 1)\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "."], cwd=str(root), check=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=str(root), capture_output=True, check=True)
+            report = gqg.evaluate_gates(root, REPO_ROOT, mode="GQG Preflight", run_tests=True)
+            g08 = next(g for g in report["gates"] if g["id"] == "G08")
+            self.assertEqual(g08["status"], "FAIL")
+            self.assertEqual(report["readiness_status"], "NOT READY")
 
     def test_failure_classification_categories(self) -> None:
         samples = [

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GQG — 12 Quality Gates &amp; 14 Operating Modes</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <span class="badge">G01–G12 · 14 Modes</span>
+        <div class="nav-links">
+          <a href="index.html">Guides</a>
+          <a href="../ar/guides/gates-and-modes.html">العربية</a>
+        </div>
+      </div>
+      <div class="breadcrumb"><a href="../index.html">Home</a> / <a href="index.html">Guides</a> / Gates &amp; Modes</div>
+      <h1>12 Quality Gates &amp; 14 Operating Modes</h1>
+      <p class="subtitle">Strict evidence-based gate evaluation where skipped, blocked, or unrun checks never convert into PASS.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="doc-section" id="gates">
+      <h2>Twelve Quality Gates</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gate</th><th>Scope</th></tr></thead>
+          <tbody>
+            <tr><td><code>G01</code>–<code>G02</code></td><td>Repository discovery, profile detection, and scope boundaries</td></tr>
+            <tr><td><code>G03</code>–<code>G04</code></td><td>Syntax/static checks and real unit/monorepo test execution</td></tr>
+            <tr><td><code>G05</code>–<code>G06</code></td><td>Secrets, Actions security, dependency audits, and builds</td></tr>
+            <tr><td><code>G07</code>–<code>G08</code></td><td>Package checksum parity and multi-page documentation sync</td></tr>
+            <tr><td><code>G09</code></td><td>Staged index completeness and clean outgoing commit preflight</td></tr>
+            <tr><td><code>G10</code>–<code>G12</code></td><td>Exact-SHA remote CI, release authorization, and post-release verification</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="doc-section" id="run-gates">
+      <h2>Evaluating Gates Locally</h2>
+      <pre dir="ltr"><code>python scripts/gqg.py gates --repo . --mode "GQG Preflight" --run-tests</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><a href="docs-governance.html">← Previous: Docs Governance</a> · <a href="mcp-and-ci.html">Next: MCP &amp; CI →</a></p>
+    </div>
+  </footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

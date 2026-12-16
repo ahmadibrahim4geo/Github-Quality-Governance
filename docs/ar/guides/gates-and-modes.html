@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GQG — بوابات الجودة الـ 12 وأوضاع التشغيل الـ 14</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="stylesheet" href="../../styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <span class="badge">G01–G12 · 14 وضعًا</span>
+        <div class="nav-links">
+          <a href="index.html">الأدلة</a>
+          <a href="../../guides/gates-and-modes.html">English</a>
+        </div>
+      </div>
+      <div class="breadcrumb"><a href="../../index.html">الرئيسية</a> / <a href="index.html">الأدلة</a> / البوابات والأوضاع</div>
+      <h1>بوابات الجودة الـ 12 وأوضاع التشغيل الـ 14</h1>
+      <p class="subtitle">تقييم صارم قائم على الأدلة حيث لا تتحول الفحوص المتخطاة أو المحجوبة أو غير المنفذة إلى نجاح.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="doc-section" id="gates">
+      <h2>بوابات الجودة الاثنتا عشرة</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>البوابة</th><th>النطاق</th></tr></thead>
+          <tbody>
+            <tr><td><code>G01</code>–<code>G02</code></td><td>اكتشاف المستودع وملفات التعريف وحدود النطاق</td></tr>
+            <tr><td><code>G03</code>–<code>G04</code></td><td>فحص الصياغة والتحليل الساكن وتشغيل اختبارات الوحدات والمستودعات متعددة الوحدات</td></tr>
+            <tr><td><code>G05</code>–<code>G06</code></td><td>الأسرار وأمان Actions وتدقيق التبعيات والبناء الفعلي</td></tr>
+            <tr><td><code>G07</code>–<code>G08</code></td><td>تطابق الحزم والبصمات ومزامنة التوثيق متعدد الصفحات</td></tr>
+            <tr><td><code>G09</code></td><td>اكتمال فهرس Git والتحقق من الالتزامات الصادرة محليًا</td></tr>
+            <tr><td><code>G10</code>–<code>G12</code></td><td>التحقق البعيد على الالتزام الدقيق، وجاهزية الإصدار، وفحص ما بعد النشر</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="doc-section" id="run-gates">
+      <h2>تشغيل البوابات محليًا</h2>
+      <pre dir="ltr"><code>python scripts/gqg.py gates --repo . --mode "GQG Preflight" --run-tests</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><a href="docs-governance.html">→ السابق: حوكمة التوثيق</a> · <a href="mcp-and-ci.html">التالي: MCP وCI ←</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/site.js"></script>
+</body>
+</html>

@@ -22,11 +22,19 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+import gqg_docs  # noqa: E402
+import gqg_profiles  # noqa: E402
 
 
 REPO_ROOT_DEFAULT = Path(__file__).resolve().parent.parent
@@ -117,6 +125,23 @@ MODE_KEYWORDS = {
     "GQG Report": ["report", "summary", "evidence", "\u062a\u0642\u0631\u064a\u0631"],
     "GQG Full": ["full", "complete", "end-to-end", "\u0634\u0627\u0645\u0644"],
     "GQG Audit": ["audit", "inspect", "diagnose", "check", "\u0641\u062d\u0635"],
+}
+
+MODE_CONTRACTS: Dict[str, Dict[str, Any]] = {
+    "GQG Audit": {"mutating": False, "docs_behavior": "verify_only", "scope": "read-only inspection", "refusal": "Refuse writes without authorization."},
+    "GQG Review": {"mutating": False, "docs_behavior": "verify_only", "scope": "diff and PR review", "refusal": "Refuse altering source or git history."},
+    "GQG Monitor": {"mutating": False, "docs_behavior": "verify_only", "scope": "runs, branches, notifications", "refusal": "Refuse mutating alert settings or rerunning blindly."},
+    "GQG Report": {"mutating": False, "docs_behavior": "verify_only", "scope": "commit-bound evidence summary", "refusal": "Refuse unredacted secrets or stale commit claims."},
+    "GQG Help": {"mutating": False, "docs_behavior": "none", "scope": "usage and compatibility guidance", "refusal": "Refuse executing repo mutations."},
+    "GQG Setup": {"mutating": True, "docs_behavior": "auto_sync", "scope": "install gates, hooks, CI, docs", "refusal": "Refuse overwriting user configs without backup."},
+    "GQG Improve": {"mutating": True, "docs_behavior": "auto_sync", "scope": "upgrade CI, coverage, docs", "refusal": "Refuse duplicating or weakening existing suites."},
+    "GQG Repair": {"mutating": True, "docs_behavior": "auto_sync", "scope": "root-cause fix + regression test + docs", "refusal": "Refuse masking failures with continue-on-error."},
+    "GQG Full": {"mutating": True, "docs_behavior": "auto_sync", "scope": "end-to-end phased governance", "refusal": "Refuse push/release without explicit authorization."},
+    "GQG Security": {"mutating": False, "docs_behavior": "verify_or_sync_on_fix", "scope": "secrets, deps, Actions, injection", "refusal": "Refuse executing untrusted repo payloads."},
+    "GQG CI": {"mutating": False, "docs_behavior": "verify_or_sync_on_fix", "scope": "workflow syntax, pinning, permissions", "refusal": "Refuse masking CI failures."},
+    "GQG CD": {"mutating": False, "docs_behavior": "verify_or_sync_on_fix", "scope": "deployment readiness and rollback", "refusal": "Refuse unauthorized production deploy."},
+    "GQG Preflight": {"mutating": False, "docs_behavior": "fail_on_drift", "scope": "exact outgoing commit/staged index check", "refusal": "Refuse push when local gates or docs fail."},
+    "GQG Release": {"mutating": False, "docs_behavior": "fail_on_drift", "scope": "tag, changelog, dist checksums, auth", "refusal": "Refuse release without G09+G10 PASS and auth."},
 }
 
 
@@ -261,6 +286,7 @@ def route_invocation(
         "activated": True,
         "trigger_kind": trigger_kind,
         "mode": selected_mode,
+        "contract": MODE_CONTRACTS[selected_mode],
         "normalized_input": normalized,
         "slash_supported": supports_slash,
         "announcement": f"GitHub Quality Governance (GQG) | Mode: {selected_mode}",
@@ -337,9 +363,13 @@ def _collect_repo_files(repo_path: Path, ignore_dirs: List[str]) -> List[Path]:
     ignore_set = set(ignore_dirs)
     files: List[Path] = []
     for root, dirs, filenames in os.walk(repo_path):
-        dirs[:] = sorted([d for d in dirs if d not in ignore_set])
+        root_p = Path(root)
+        dirs[:] = sorted([
+            d for d in dirs
+            if d not in ignore_set and not (root_p.name == ".github" and d == "skills")
+        ])
         for name in sorted(filenames):
-            files.append(Path(root) / name)
+            files.append(root_p / name)
     return files
 
 
@@ -412,6 +442,7 @@ def discover_project(repo_path: Path, skill_root: Path) -> Dict[str, Any]:
         "path": str(repo_path),
         "git": inspect_git_baseline(repo_path),
         "detected_profiles": detected,
+        "profile_tools": gqg_profiles.probe_profile_tools(detected),
         "workflows": workflows,
         "githooks": hooks,
         "has_agents_md": (repo_path / "AGENTS.md").exists(),
@@ -529,6 +560,8 @@ def audit_github_workflows(repo_path: Path) -> Dict[str, Any]:
                                 findings.append({"severity": "critical", "file": rel, "rule": f"script-injection:{job_id}"})
                             if "|| true" in run_script:
                                 findings.append({"severity": "high", "file": rel, "rule": f"masked-exit-code:{job_id}"})
+                            if "REPLACE_WITH" in run_script or "TODO: configure" in run_script:
+                                findings.append({"severity": "high", "file": rel, "rule": f"unconfigured-workflow-template:{job_id}"})
             except Exception as exc:  # noqa: BLE001
                 findings.append({"severity": "critical", "file": rel, "rule": f"yaml-parse-error:{exc}"})
         else:
@@ -595,6 +628,8 @@ def audit_github_workflows(repo_path: Path) -> Dict[str, Any]:
                     findings.append({"severity": "critical", "file": rel, "rule": f"script-injection:{current_job}"})
                 if "|| true" in line:
                     findings.append({"severity": "high", "file": rel, "rule": f"masked-exit-code:{current_job}"})
+                if "REPLACE_WITH" in line or "TODO: configure" in line:
+                    findings.append({"severity": "high", "file": rel, "rule": f"unconfigured-workflow-template:{current_job}"})
 
             for jid, has_to in job_has_timeout.items():
                 if not has_to:
@@ -764,6 +799,60 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         elif strict:
             warnings.append("metadata block missing or non-dict in SKILL.md.")
 
+    # Check strict version parity across current-state files (preserving historical entries)
+    banner_m = re.search(r"GitHub Quality Governance \(GQG\) v([0-9]+\.[0-9]+\.[0-9]+[^\s`]*)", body)
+    if banner_m and banner_m.group(1) != version:
+        errors.append(f"Version mismatch: SKILL.md banner v{banner_m.group(1)} != VERSION ({version}).")
+
+    agents_md = skill_root / "AGENTS.md"
+    if agents_md.exists():
+        agents_txt = read_text(agents_md)
+        ag_m = re.search(r"`github-quality-governance`,\s*`V([0-9]+\.[0-9]+\.[0-9]+[^`]*)`", agents_txt)
+        if not ag_m:
+            errors.append("AGENTS.md missing canonical version header `V<version>`.")
+        elif ag_m.group(1) != version:
+            errors.append(f"Version mismatch: AGENTS.md V{ag_m.group(1)} != VERSION ({version}).")
+
+    readme = skill_root / "README.md"
+    if readme.exists():
+        readme_txt = read_text(readme)
+        rm_m = re.search(r"\*\*Version:\*\*\s*`([0-9]+\.[0-9]+\.[0-9]+[^`]*)`", readme_txt)
+        if not rm_m:
+            warnings.append("README.md missing **Version:** `<version>` line.")
+        elif rm_m.group(1) != version:
+            errors.append(f"Version mismatch: README.md Version {rm_m.group(1)} != VERSION ({version}).")
+
+    changelog = skill_root / "CHANGELOG.md"
+    if changelog.exists():
+        cl_txt = read_text(changelog)
+        if f"## [{version}]" not in cl_txt:
+            errors.append(f"CHANGELOG.md missing section header '## [{version}]'.")
+
+    reg_path = skill_root / "compatibility" / "registry.json"
+    if reg_path.exists():
+        try:
+            reg_data = read_json(reg_path)
+            if str(reg_data.get("version", "")) != version:
+                errors.append(f"Version mismatch: compatibility/registry.json ({reg_data.get('version')}) != VERSION ({version}).")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"Invalid compatibility/registry.json: {exc}")
+
+    mcp_path = skill_root / "integrations" / "mcp" / "gqg_mcp_manifest.json"
+    if mcp_path.exists():
+        try:
+            mcp_data = read_json(mcp_path)
+            if str(mcp_data.get("version", "")) != version:
+                errors.append(f"Version mismatch: gqg_mcp_manifest.json ({mcp_data.get('version')}) != VERSION ({version}).")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"Invalid gqg_mcp_manifest.json: {exc}")
+
+    docs_index = skill_root / "docs" / "index.html"
+    if docs_index.exists():
+        di_txt = read_text(docs_index)
+        badge_m = re.search(r'data-en="V([0-9]+\.[0-9]+\.[0-9]+[^"\s]*)\b', di_txt)
+        if badge_m and badge_m.group(1) != version:
+            errors.append(f"Version mismatch: docs/index.html badge V{badge_m.group(1)} != VERSION ({version}).")
+
     # English-only policy check across core skill artifacts (no Arabic Unicode block U+0600..U+06FF)
     arabic_re = re.compile(r"[\u0600-\u06FF]")
     check_paths = [
@@ -772,7 +861,7 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         skill_root / "README.md",
         skill_root / "CHANGELOG.md",
     ]
-    for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers"]:
+    for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers", "schemas", "templates"]:
         p = skill_root / folder
         if p.is_dir():
             for f in p.rglob("*"):
@@ -783,8 +872,8 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         if fpath.exists() and arabic_re.search(read_text(fpath)):
             errors.append(f"Language policy violation (non-English script found): {fpath.relative_to(skill_root).as_posix()}")
 
-    # Relative markdown links check in SKILL.md, AGENTS.md, README.md
-    for doc in [skill_root / "SKILL.md", skill_root / "AGENTS.md", skill_root / "README.md"]:
+    # Relative markdown links check in SKILL.md, AGENTS.md, README.md, README.ar.md
+    for doc in [skill_root / "SKILL.md", skill_root / "AGENTS.md", skill_root / "README.md", skill_root / "README.ar.md"]:
         if not doc.exists():
             continue
         doc_text = read_text(doc)
@@ -802,11 +891,6 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         gates_data = read_json(gates_file)
         if len(gates_data.get("gates", [])) != 12:
             errors.append(f"Expected 12 quality gates, found {len(gates_data.get('gates', []))}.")
-
-    # Check README and CHANGELOG version reference
-    readme = skill_root / "README.md"
-    if readme.exists() and version not in read_text(readme):
-        warnings.append(f"README.md does not mention current version {version}.")
 
     return {
         "valid": len(errors) == 0,
@@ -919,6 +1003,7 @@ def collect_dist_files(skill_root: Path) -> List[Path]:
         "SKILL.md",
         "AGENTS.md",
         "README.md",
+        "README.ar.md",
         "CHANGELOG.md",
         "LICENSE",
         "VERSION",
@@ -932,6 +1017,7 @@ def collect_dist_files(skill_root: Path) -> List[Path]:
         "templates",
         "scripts",
         "installers",
+        "docs",
     ]
     exclude_parts = {"__pycache__", ".pytest_cache", ".git", ".gqg", "dist"}
     collected: List[Path] = []
@@ -949,6 +1035,14 @@ def collect_dist_files(skill_root: Path) -> List[Path]:
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _distribution_bytes(path: Path) -> bytes:
+    data = path.read_bytes()
+    text_extensions = {".md", ".json", ".py", ".mjs", ".sh", ".ps1", ".yml", ".yaml", ".txt", ".mdc", ".html", ".htm", ".css", ".js", ".svg"}
+    if path.suffix.lower() in text_extensions or path.name in {"LICENSE", "VERSION", ".continuerules", "CODEOWNERS"}:
+        return data.replace(b"\r\n", b"\n")
+    return data
 
 
 def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
@@ -970,11 +1064,11 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
             for fpath in files:
                 rel = fpath.relative_to(skill_root).as_posix()
                 arc_name = f"{prefix}/{rel}"
-                raw = fpath.read_bytes()
-                # Normalize line endings in text files for cross-OS reproducibility
-                if fpath.suffix in {".md", ".json", ".py", ".mjs", ".sh", ".yml", ".yaml", ".txt", ".mdc"} or fpath.name in {"LICENSE", "VERSION", ".continuerules"}:
-                    raw = raw.replace(b"\r\n", b"\n")
+                raw = _distribution_bytes(fpath)
                 info = zipfile.ZipInfo(arc_name, date_time=fixed_dt)
+                info.create_system = 3
+                info.create_version = 20
+                info.extract_version = 20
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o644 << 16
                 zf.writestr(info, raw)
@@ -1033,9 +1127,7 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
     expected_map: Dict[str, Tuple[str, int]] = {}
     for fpath in files:
         rel = fpath.relative_to(skill_root).as_posix()
-        raw = fpath.read_bytes()
-        if fpath.suffix in {".md", ".json", ".py", ".mjs", ".sh", ".yml", ".yaml", ".txt", ".mdc"} or fpath.name in {"LICENSE", "VERSION", ".continuerules"}:
-            raw = raw.replace(b"\r\n", b"\n")
+        raw = _distribution_bytes(fpath)
         expected_map[f"{prefix}/{rel}"] = (sha256_bytes(raw), len(raw))
 
     # Verify manifest.json schema and exact metadata/file parity
@@ -1075,6 +1167,7 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
                     if entry["sha256"] != exp_sha or entry["size"] != exp_size:
                         errors.append(f"manifest.json metadata mismatch for {epath}")
 
+    content_parity = True
     try:
         with zipfile.ZipFile(archive_path, "r") as zf:
             actual_map: Dict[str, Tuple[str, int]] = {}
@@ -1087,6 +1180,7 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
                 actual_map[info.filename] = (sha256_bytes(data), len(data))
 
             if set(actual_map.keys()) != set(expected_map.keys()):
+                content_parity = False
                 missing = sorted(set(expected_map.keys()) - set(actual_map.keys()))
                 extra = sorted(set(actual_map.keys()) - set(expected_map.keys()))
                 if missing:
@@ -1096,46 +1190,36 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
             else:
                 for k, exp_meta in expected_map.items():
                     if actual_map[k] != exp_meta:
+                        content_parity = False
                         errors.append(f"Parity content mismatch for {k}")
     except (zipfile.BadZipFile, EOFError, OSError) as exc:
+        content_parity = False
         errors.append(f"Corrupt or unreadable archive: {exc}")
+
+    archive_sha_now = sha256_bytes(archive_path.read_bytes()) if archive_path.exists() else None
+    manifest_sha_now = sha256_bytes(manifest_path.read_bytes()) if manifest_path.exists() else None
+    archive_byte_parity = (
+        archive_sha_now is not None
+        and seen_sum_targets.get(archive_name) == archive_sha_now
+        and manifest_sha_now is not None
+        and seen_sum_targets.get("manifest.json") == manifest_sha_now
+    )
 
     return {
         "ok": len(errors) == 0,
         "version": version,
         "archive": str(archive_path),
         "file_count": len(files),
-        "archive_sha256": sha256_bytes(archive_path.read_bytes()) if archive_path.exists() else None,
+        "archive_sha256": archive_sha_now,
+        "manifest_sha256": manifest_sha_now,
+        "content_parity": content_parity,
+        "archive_byte_parity": archive_byte_parity,
         "errors": errors,
     }
 
 
 def _parse_unittest_output(combined: str, rc: int) -> Dict[str, int]:
-    ran_m = re.search(r"Ran\s+(\d+)\s+test", combined)
-    total = int(ran_m.group(1)) if ran_m else 0
-    fail_m = re.search(r"failures=(\d+)", combined)
-    err_m = re.search(r"errors=(\d+)", combined)
-    skip_m = re.search(r"skipped=(\d+)", combined)
-    xfail_m = re.search(r"expected failures=(\d+)", combined)
-    unexp_m = re.search(r"unexpected successes=(\d+)", combined)
-
-    failures = int(fail_m.group(1)) if fail_m else 0
-    errors = int(err_m.group(1)) if err_m else 0
-    skipped = int(skip_m.group(1)) if skip_m else 0
-    xfail = int(xfail_m.group(1)) if xfail_m else 0
-    unexpected_success = int(unexp_m.group(1)) if unexp_m else 0
-
-    failed_total = failures + errors + unexpected_success
-    if rc != 0 and failed_total == 0:
-        failed_total = max(1, total)
-
-    passed = max(0, total - failed_total - skipped - xfail)
-    return {
-        "total": total,
-        "passed": passed,
-        "failed": failed_total,
-        "skipped": skipped,
-    }
+    return gqg_profiles.parse_test_output(combined, rc, runner="unittest")
 
 
 def _check_code_integrity(repo_path: Path, ignore_dirs: List[str], skill_val: Optional[Dict[str, Any]]) -> Tuple[str, str, List[Dict[str, Any]]]:
@@ -1196,59 +1280,42 @@ def evaluate_gates(
 
     g04_status = "NOT RUN"
     g04_summary = "Tests not executed in read-only audit."
+    module_results: List[Dict[str, Any]] = []
     if run_tests and mode != "GQG Audit":
-        if is_self or (repo_path / "tests").is_dir():
-            rc, out, err = run_cmd([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], repo_path, timeout=180)
-            executed_commands.append({"command": "python -m unittest discover -s tests -p test_*.py", "exit_code": rc})
-            parsed_tests = _parse_unittest_output(out + "\n" + err, rc)
-            passed_tests = parsed_tests["passed"]
-            failed_tests = parsed_tests["failed"]
-            skipped_tests = parsed_tests["skipped"]
-            if failed_tests > 0:
-                g04_status = "FAIL"
-                g04_summary = f"{failed_tests} test(s) failed ({passed_tests} passed, {skipped_tests} skipped)."
-            elif passed_tests == 0 and skipped_tests > 0:
-                g04_status = "BLOCKED"
-                g04_summary = f"All {skipped_tests} test(s) were skipped; skipped tests cannot pass G04."
-                blocked_checks += 1
-            elif parsed_tests["total"] == 0:
-                g04_status = "BLOCKED"
-                g04_summary = "No automated tests discovered in tests/."
-                blocked_checks += 1
-            elif skipped_tests > 0:
-                g04_status = "WARNING"
-                g04_summary = f"{passed_tests} test(s) passed, {skipped_tests} skipped."
-            else:
-                g04_status = "PASS"
-                g04_summary = f"All {passed_tests} unittest cases passed."
-        else:
-            g04_status = "BLOCKED"
-            g04_summary = "No automated test runner detected or configured."
-            blocked_checks += 1
+        g04_res = gqg_profiles.evaluate_test_gate(repo_path, profiles, is_self=is_self, ignore_dirs=profiles_cfg["ignore_directories"])
+        g04_status = g04_res["status"]
+        g04_summary = g04_res["summary"]
+        passed_tests = g04_res["passed"]
+        failed_tests = g04_res["failed"]
+        skipped_tests = g04_res["skipped"]
+        blocked_checks += g04_res["blocked"]
+        executed_commands.extend(g04_res["commands"])
+        module_results = g04_res["modules"]
 
-    dep_note = "Zero third-party dependencies (self)" if is_self else "Dependency CVE scanner not executed"
-    if not sec["clean"] or wf_audit["status"] == "FAIL":
+    dep_manifests = gqg_profiles.detect_dependency_manifests(repo_path, is_self)
+    dep_audit = gqg_profiles.audit_dependencies(repo_path, dep_manifests, is_self)
+    dep_note = dep_audit["note"]
+    if not sec["clean"] or wf_audit["status"] == "FAIL" or dep_audit["status"] == "FAIL":
         g05_status = "FAIL"
+    elif dep_audit["status"] == "BLOCKED":
+        g05_status = "BLOCKED"
+        blocked_checks += 1
     elif wf_audit["status"] == "WARNING":
         g05_status = "WARNING"
     else:
         g05_status = "PASS"
 
-    g06_status = "NOT RUN"
-    g06_summary = "Build and runtime smoke validation not executed."
-    if is_self:
-        rc_cli, _, _ = run_cmd([sys.executable, str(repo_path / "scripts" / "gqg.py"), "--help"], repo_path, timeout=30)
-        executed_commands.append({"command": "python scripts/gqg.py --help", "exit_code": rc_cli})
-        g06_status = "PASS" if rc_cli == 0 else "FAIL"
-        g06_summary = "Pure-Python CLI smoke check passed." if rc_cli == 0 else "CLI smoke check failed."
-    elif run_tests and mode != "GQG Audit":
-        has_py = any(f.suffix == ".py" for f in _collect_repo_files(repo_path, profiles_cfg["ignore_directories"]))
-        if "python" in profiles or (profiles == ["generic"] and has_py):
-            g06_status = "PASS" if g03_status == "PASS" else "FAIL"
-            g06_summary = "Python bytecode compilation succeeded." if g06_status == "PASS" else "Python compilation failed."
-        elif profiles == ["generic"] or profiles == ["documentation"]:
-            g06_status = "NOT APPLICABLE"
-            g06_summary = "No compiled or bundled build target detected."
+    g06_status, g06_summary, g06_cmds = gqg_profiles.evaluate_build_gate(
+        repo_path,
+        profiles,
+        is_self=is_self,
+        run_builds=(run_tests and mode != "GQG Audit"),
+        g03_status=g03_status,
+        ignore_dirs=profiles_cfg["ignore_directories"],
+    )
+    executed_commands.extend(g06_cmds)
+    if g06_status == "BLOCKED":
+        blocked_checks += 1
 
     g07_status = "NOT APPLICABLE"
     g07_summary = "No distribution packaging detected."
@@ -1259,10 +1326,30 @@ def evaluate_gates(
         g07_summary = "Distribution archive, manifest, and SHA256SUMS verified." if dist_res["ok"] else "; ".join(dist_res["errors"])
         pkg_integrity = {"applicable": True, **dist_res}
 
-    g08_status = "PASS" if (discovery["has_readme"] and (skill_val is None or skill_val["valid"])) else "WARNING"
+    docs_res = gqg_docs.verify_docs(repo_path, skill_root=skill_root, profiles=profiles)
+    g08_errors: List[str] = []
+    if skill_val and not skill_val["valid"]:
+        g08_errors.extend(skill_val["errors"])
+    if not docs_res["ok"]:
+        g08_errors.extend(docs_res["errors"])
+
+    if g08_errors:
+        g08_status = "FAIL"
+        g08_summary = "; ".join(g08_errors[:5])
+    elif docs_res.get("warnings"):
+        g08_status = "WARNING"
+        g08_summary = "; ".join(docs_res["warnings"][:5])
+    else:
+        g08_status = "PASS"
+        g08_summary = (
+            f"Docs and version consistency verified "
+            f"(pages={docs_res['pages_inspected']}, langs={','.join(docs_res['languages'])})."
+        )
+
+    staged_check = check_staged_doc_completeness(repo_path) if git_info["is_git_repo"] else {"ok": True, "missing_staged_docs": []}
 
     local_gate_statuses = [g03_status, g04_status, g05_status, g06_status, g07_status, g08_status]
-    if "FAIL" in local_gate_statuses:
+    if "FAIL" in local_gate_statuses or not staged_check["ok"]:
         g09_status = "FAIL"
     elif "BLOCKED" in local_gate_statuses:
         g09_status = "BLOCKED"
@@ -1273,6 +1360,10 @@ def evaluate_gates(
     else:
         g09_status = "PASS"
 
+    g09_summary = "Evaluated from G01-G08."
+    if not staged_check["ok"]:
+        g09_summary = f"Staged code changes lack staged doc updates: {staged_check['missing_staged_docs']}"
+
     gates = [
         {"id": "G01", "name": "Project Discovery and Baseline", "status": "PASS", "summary": f"Profiles: {', '.join(profiles)}; branch={git_info['branch']}"},
         {"id": "G02", "name": "Requirements and Scope Validation", "status": "PASS", "summary": f"Operating mode: {mode}"},
@@ -1281,8 +1372,8 @@ def evaluate_gates(
         {"id": "G05", "name": "Security and Dependency Validation", "status": g05_status, "summary": f"Secrets={len(sec['secret_findings'])}, WorkflowFindings={len(wf_audit.get('findings', []))}, {dep_note}"},
         {"id": "G06", "name": "Build and Runtime Validation", "status": g06_status, "summary": g06_summary},
         {"id": "G07", "name": "Package and Artifact Integrity", "status": g07_status, "summary": g07_summary},
-        {"id": "G08", "name": "Documentation and Version Consistency", "status": g08_status, "summary": "Docs and version consistency checked."},
-        {"id": "G09", "name": "Local Pre-Push Readiness", "status": g09_status, "summary": "Evaluated from G01-G08."},
+        {"id": "G08", "name": "Documentation and Version Consistency", "status": g08_status, "summary": g08_summary},
+        {"id": "G09", "name": "Local Pre-Push Readiness", "status": g09_status, "summary": g09_summary},
         {"id": "G10", "name": "Remote CI and Integration Validation", "status": "PENDING VERIFICATION" if wf_audit["present"] else "NOT APPLICABLE", "summary": "Remote CI status must be verified on GitHub for target SHA."},
         {"id": "G11", "name": "Release and Deployment Readiness", "status": "NOT RUN", "summary": "Requires G09 and G10 PASS plus release authorization."},
         {"id": "G12", "name": "Post-Release Verification", "status": "NOT RUN", "summary": "Executed after release publication."},
@@ -1327,16 +1418,152 @@ def evaluate_gates(
             "skipped": skipped_tests,
             "blocked": blocked_checks,
         },
+        "module_results": module_results,
+        "profile_tools": discovery["profile_tools"],
         "root_causes": [],
         "remediation_actions": [],
         "modified_files": git_info["status_lines"],
         "security_findings": security_findings,
         "package_integrity": pkg_integrity,
+        "docs_verification": {
+            "ok": docs_res["ok"],
+            "readme": docs_res["readme"],
+            "landing_page": docs_res["landing_page"],
+            "protected_app_entrypoints": docs_res["protected_app_entrypoints"],
+            "languages": docs_res["languages"],
+            "pages_inspected": docs_res["pages_inspected"],
+            "errors": docs_res["errors"],
+            "warnings": docs_res["warnings"],
+        },
         "github_actions": wf_audit,
         "remaining_limitations": [
             "Remote GitHub Actions status (G10) requires online verification after push."
         ],
         "readiness_status": readiness,
+    }
+
+
+def check_staged_doc_completeness(repo_path: Path) -> Dict[str, Any]:
+    """Reject staged code-only commits when affected README/docs changes remain unstaged."""
+    rc_st, staged_out, error = run_cmd(["git", "diff", "--cached", "--name-only", "-z"], repo_path)
+    if rc_st != 0:
+        return {"ok": False, "staged_files": [], "missing_staged_docs": [], "reason": error.strip()}
+    staged = [path for path in staged_out.split("\0") if path]
+    if not staged:
+        return {"ok": True, "staged_files": [], "missing_staged_docs": []}
+
+    discovery = gqg_docs.discover_docs(repo_path)
+    docs_root = discovery["docs_root"].rstrip("/") + "/"
+    known_docs = {discovery["landing_page"], discovery["readme_target"], *discovery["readme_companions"].values(),
+                  "CHANGELOG.md", "VERSION", "SKILL.md"}
+
+    def is_documentation(rel: str) -> bool:
+        return rel.startswith((docs_root, "README")) or rel in known_docs
+
+    status_rc, status_out, error = run_cmd(["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"], repo_path)
+    if status_rc != 0:
+        return {"ok": False, "staged_files": staged, "missing_staged_docs": [], "reason": error.strip()}
+    unstaged_docs: List[str] = []
+    entries = iter(status_out.split("\0"))
+    for ln in entries:
+        if len(ln) < 4:
+            continue
+        work_flag = ln[1]
+        untracked = ln[:2] == "??"
+        rel = ln[3:]
+        if "R" in ln[:2] or "C" in ln[:2]:
+            next(entries, None)
+        if is_documentation(rel) and (work_flag != " " or untracked):
+            unstaged_docs.append(rel)
+
+    code_staged = [
+        f for f in staged
+        if not (is_documentation(f) or f == ".gitignore")
+    ]
+    if code_staged and unstaged_docs:
+        return {
+            "ok": False,
+            "staged_files": staged,
+            "missing_staged_docs": sorted(set(unstaged_docs)),
+            "reason": "Code files are staged while modified/untracked documentation remains unstaged.",
+        }
+    return {"ok": True, "staged_files": staged, "missing_staged_docs": []}
+
+
+def _export_git_tree(repo_path: Path, tree: str, target: Path) -> None:
+    proc = subprocess.run(["git", "archive", "--format=zip", tree], cwd=repo_path, capture_output=True, check=True, timeout=120)
+    import io
+
+    with zipfile.ZipFile(io.BytesIO(proc.stdout)) as archive:
+        archive.extractall(target)
+
+
+def run_preflight(
+    repo_path: Path,
+    skill_root: Path,
+    commits: Optional[List[str]] = None,
+    staged_only: bool = False,
+) -> Dict[str, Any]:
+    """Validate staged index or exact outgoing commits in an isolated clean worktree."""
+    repo_path = repo_path.resolve()
+    if staged_only:
+        staged_res = check_staged_doc_completeness(repo_path)
+        rc_tree, tree, error = run_cmd(["git", "write-tree"], repo_path)
+        with tempfile.TemporaryDirectory(prefix="gqg-index-") as stage:
+            try:
+                if rc_tree:
+                    raise ValueError(error.strip() or "Cannot write Git index tree")
+                _export_git_tree(repo_path, tree.strip(), Path(stage))
+                docs_res = gqg_docs.verify_docs(Path(stage), skill_root=skill_root)
+            except (ValueError, OSError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+                docs_res = {"ok": False, "errors": [str(exc)], "pages_inspected": 0}
+        ok = staged_res["ok"] and docs_res["ok"]
+        return {
+            "ok": ok,
+            "mode": "staged",
+            "staged_check": staged_res,
+            "docs_verification": {
+                "ok": docs_res["ok"],
+                "errors": docs_res["errors"],
+                "pages_inspected": docs_res["pages_inspected"],
+            },
+        }
+
+    targets = commits or ["HEAD"]
+    commit_reports: List[Dict[str, Any]] = []
+    all_ok = True
+    for ref in targets:
+        rc_sha, sha_out, err_sha = run_cmd(["git", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"], repo_path)
+        if rc_sha != 0:
+            all_ok = False
+            commit_reports.append({"ref": ref, "ok": False, "error": err_sha.strip() or "Unresolvable git ref"})
+            continue
+        exact_sha = sha_out.strip()
+        with tempfile.TemporaryDirectory(prefix="gqg-preflight-") as tmp:
+            export_dir = Path(tmp) / "export"
+            export_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                _export_git_tree(repo_path, exact_sha, export_dir)
+            except (OSError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+                all_ok = False
+                commit_reports.append({"ref": ref, "commit_sha": exact_sha, "ok": False, "error": f"git archive failed: {exc}"})
+                continue
+            report = evaluate_gates(export_dir, skill_root, mode="GQG Preflight", run_tests=True)
+            passed = report["readiness_status"] in {"READY FOR PUSH", "READY FOR LOCAL COMMIT"}
+            if not passed:
+                all_ok = False
+            commit_reports.append({
+                "ref": ref,
+                "commit_sha": exact_sha,
+                "ok": passed,
+                "readiness_status": report["readiness_status"],
+                "gates": report["gates"],
+            })
+
+    return {
+        "ok": all_ok,
+        "mode": "outgoing",
+        "commits": commit_reports,
     }
 
 
@@ -1376,6 +1603,32 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p_dist = sub.add_parser("build-dist", help="Build or verify release ZIP and SHA256SUMS")
     p_dist.add_argument("--verify", action="store_true")
+
+    p_docs = sub.add_parser("docs", help="Plan, sync, verify, or preview project documentation and HTML graph")
+    docs_sub = p_docs.add_subparsers(dest="docs_action", required=True)
+    for dact in ["plan", "sync", "verify", "preview"]:
+        dp = docs_sub.add_parser(dact)
+        dp.add_argument("--repo", type=Path, default=Path.cwd())
+        if dact == "preview":
+            dp.add_argument("--port", type=int, default=0)
+            dp.add_argument("--verify-routes", action="store_true")
+
+    p_pre = sub.add_parser("preflight", help="Verify staged index or exact outgoing commit(s) before push")
+    p_pre.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pre.add_argument("--staged", action="store_true")
+    p_pre.add_argument("--commit", action="append", default=None, help="Commit/ref SHA to verify in isolated clean export")
+
+    p_self = sub.add_parser("self-check", help="Run independent self-governance verification on GQG")
+    p_self.add_argument("--repo", type=Path, default=REPO_ROOT_DEFAULT)
+
+    p_gh = sub.add_parser("github-check", help="Inspect remote GitHub runs for exact target commit SHA (G10)")
+    p_gh.add_argument("--require-workflow", action="append", help="Require this workflow name to succeed on the target SHA")
+    p_gh.add_argument("--repo", type=Path, default=Path.cwd())
+    p_gh.add_argument("--sha", default=None)
+    release_stage = p_gh.add_mutually_exclusive_group()
+    release_stage.add_argument("--check-release-ready", metavar="TAG", help="Check version, local preflight, and remote CI prerequisites (G11)")
+    release_stage.add_argument("--verify-published-release", metavar="TAG", help="Check published asset digests and download contents (G12)")
+    p_gh.add_argument("--authorized", action="store_true", help="Record explicit release authorization for G11")
 
     args = parser.parse_args(argv)
     skill_root = args.skill_root.resolve()
@@ -1431,6 +1684,88 @@ def main(argv: Optional[List[str]] = None) -> int:
         res = build_dist(skill_root, verify=args.verify)
         print(json.dumps(res, indent=2))
         return 0 if res["ok"] else 1
+
+    if args.command == "docs":
+        repo = args.repo.resolve()
+        disc = discover_project(repo, skill_root)
+        profs = disc["detected_profiles"]
+        if args.docs_action == "plan":
+            res = gqg_docs.plan_docs_sync(repo, skill_root=skill_root, profiles=profs)
+            res_out = {k: v for k, v in res.items() if k != "candidate_files"}
+            res_out["candidate_paths"] = sorted(res["candidate_files"].keys())
+            print(json.dumps(res_out, indent=2))
+            return 0
+        if args.docs_action == "sync":
+            res = gqg_docs.sync_docs(repo, skill_root=skill_root, profiles=profs)
+            print(json.dumps(res, indent=2))
+            ver = res.get("verification", {})
+            return 0 if (not res.get("error") and ver.get("ok", True)) else 1
+        if args.docs_action == "verify":
+            res = gqg_docs.verify_docs(repo, skill_root=skill_root, profiles=profs)
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        if args.docs_action == "preview":
+            res = gqg_docs.preview_docs(repo, port=args.port, verify_routes=args.verify_routes)
+            print(json.dumps(res, indent=2))
+            return 0 if res.get("ok") else 1
+
+    if args.command == "preflight":
+        res = run_preflight(args.repo.resolve(), skill_root, commits=args.commit, staged_only=args.staged)
+        print(json.dumps(res, indent=2))
+        return 0 if res["ok"] else 1
+
+    if args.command == "self-check":
+        import gqg_self_verifier  # noqa: E402
+
+        res = gqg_self_verifier.run_independent_self_check(args.repo.resolve())
+        print(json.dumps(res, indent=2))
+        return 0 if res["ok"] else 1
+
+    if args.command == "github-check":
+        import gqg_github  # noqa: E402
+
+        repo = args.repo.resolve()
+        git_info = inspect_git_baseline(repo)
+        target_sha = args.sha or git_info["commit_sha"]
+        parsed = gqg_github.parse_github_remote(git_info.get("remote_url"))
+        if not parsed:
+            print(json.dumps({"status": "NOT APPLICABLE", "reason": "No GitHub remote configured."}))
+            return 0
+        owner, rname = parsed
+        release_tag = args.check_release_ready or args.verify_published_release
+        dist = None
+        if release_tag:
+            if release_tag != f"v{get_gqg_version(repo)}":
+                print(json.dumps({"status": "FAIL", "reason": "Release tag must match local VERSION."}))
+                return 1
+            dist = build_dist(repo, verify=True)
+            if not dist["ok"]:
+                print(json.dumps({"status": "FAIL", "errors": dist["errors"]}, indent=2))
+                return 1
+        if args.verify_published_release and dist:
+            files = [Path(dist["archive"]), repo / "dist/manifest.json", repo / "dist/SHA256SUMS"]
+            checksums = {path.name: sha256_bytes(path.read_bytes()) for path in files}
+            res = gqg_github.verify_release_downloads(f"{owner}/{rname}", release_tag, checksums)
+            print(json.dumps(res, indent=2))
+            return 0 if res["status"] == "PASS" else 1
+        if not target_sha or not re.fullmatch(r"[0-9a-fA-F]{40}", target_sha):
+            print(json.dumps({"status": "BLOCKED", "reason": "A full Git commit SHA is required."}))
+            return 1
+        fetched = gqg_github.fetch_github_json(f"repos/{owner}/{rname}/actions/runs?head_sha={target_sha}&per_page=100")
+        if not fetched["ok"]:
+            print(json.dumps({"status": "BLOCKED", "target_sha": target_sha, **fetched}, indent=2))
+            return 1
+        runs = fetched["data"].get("workflow_runs", [])
+        res = gqg_github.evaluate_g10_remote_ci(target_sha, runs, args.require_workflow)
+        if args.check_release_ready:
+            if not args.require_workflow or target_sha != git_info["commit_sha"]:
+                print(json.dumps({"status": "BLOCKED", "reason": "Release checks require the checked-out SHA and at least one required workflow."}))
+                return 1
+            preflight = run_preflight(repo, skill_root, commits=[target_sha])
+            res = gqg_github.evaluate_g11_release(repo, release_tag, "PASS" if preflight["ok"] else "FAIL",
+                                                  res["status"], bool(dist and dist["ok"]), args.authorized)
+        print(json.dumps(res, indent=2))
+        return 0 if res["status"] == "PASS" else 1
 
     return 1
 

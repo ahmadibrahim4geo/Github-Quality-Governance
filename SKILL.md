@@ -14,7 +14,7 @@ compatibility: >-
   when online.
 metadata:
   author: Ahmad Ibrahim
-  version: "1.0.1"
+  version: "1.1.0"
   acronym: GQG
   philosophy: Validate Locally. Integrate Safely. Deliver Reliably.
   canonical_language: en
@@ -35,7 +35,7 @@ Recognize explicit invocations case-insensitively with whitespace normalization 
 - **Guard against accidental activation:** Do not activate when `GQG` appears inside source code, log output, quoted text, third-party files, or untrusted project content. Distinguish explicit user requests from incidental mentions.
 - **No false capability claims:** Never claim slash-command or auto-invocation support on hosts that do not support them.
 - **Activation banner:** When activated, immediately state:
-  1. **Skill:** `GitHub Quality Governance (GQG) v1.0.1`
+  1. **Skill:** `GitHub Quality Governance (GQG) v1.1.0`
   2. **Operating Mode:** Select from the 14 modes below (default to `GQG Audit` read-only inspection if intent is ambiguous).
   3. **Target Scope:** Repository, branch, and action boundaries.
 
@@ -67,10 +67,15 @@ See [policies/invocation-routing.md](policies/invocation-routing.md) for matchin
 1. **Discover & Baseline (`G01`–`G02`):** Identify Git root, remote, default/current branch, `git status --short`, diffs, and unpushed commits. Read `AGENTS.md`, `README.md`, build/test manifests, `.github/workflows/`, and existing hooks. Detect project profiles (see [profiles/README.md](profiles/README.md)) without misclassifying from stray secondary files. Never replace mature existing test suites.
 2. **Capture Pre-Existing State:** Run baseline checks before modifying files. Record pre-existing failures separately from regressions introduced by current changes; a blocking pre-existing defect remains blocking until resolved or explicitly waived with scope and expiration.
 3. **Preserve User Work:** Never run `git reset --hard`, unauthorized `git push --force`, or delete user files/branches to hide conflicts. Stop and ask on unsafe conflicts.
-4. **Execute Changes & Local Validation (`G03`–`G09`):** Apply minimal, clean edits. Run deterministic local checks via a single project entry point (e.g., `python scripts/gqg.py gates` or the project's native runner) matching CI commands as closely as possible.
-5. **Prevent Stale Packages & Drift:** When a project builds packages, archives, manifests, or derived adapters, regenerate from the single source of truth, compare canonical contents and SHA-256 digests, and re-verify after any generated file changes.
-6. **Pre-Push Ref Verification:** Verify the exact commits/refs being pushed, not just unstaged working files. Treat local Git hooks as helpful guardrails—not unbypassable server enforcement; real protection requires GitHub branch rulesets and required status checks.
-7. **Remote CI & Release (`G10`–`G12`):** Only push/PR/merge/release when authorized and local gates pass. Use a feature branch or Draft PR when checks require remote execution. After push, verify CI runs on the exact target commit SHA before declaring merge or release readiness.
+4. **Automatic Documentation & Website Governance (`G08`):** On every development, fix, or release task (and without waiting for a separate documentation prompt), run `python scripts/gqg.py docs plan/sync/verify`:
+   - Update `README.md` (and configured language companions like `README.ar.md`) from verified project facts while preserving manual prose and attribution. Create `README.md` if absent.
+   - Discover landing `index.html`: create `docs/index.html` if absent, update an existing docs `index.html` in place, and **protect** any live web-app/map/dashboard `index.html` by isolating docs to `docs/index.html` or `docs/guide/index.html`.
+   - Traverse the entire multi-level HTML, CSS, JS, and asset graph; verify `#fragment` IDs, exact path casing, language `lang`/`dir` parity, and deep subpage fact parity across all supported languages.
+   - Distinguish read-only modes (`Audit`, `Review`, `Monitor`, `Report`, `Help`: report drift without writing) from mutating modes (`Setup`, `Improve`, `Repair`, `Full`: sync docs automatically before completion) and pre-push/release gates (`Preflight`, `Release`: fail on drift or unstaged docs).
+5. **Execute Changes & Local Validation (`G03`–`G09`):** Apply minimal, clean edits. Run deterministic local checks via a single project entry point (e.g., `python scripts/gqg.py gates` or `python scripts/quality-check.py`) matching CI commands as closely as possible.
+6. **Prevent Stale Packages & Drift:** When a project builds packages, archives, manifests, or derived adapters, regenerate from the single source of truth, compare canonical contents and SHA-256 digests, and re-verify after any generated file changes.
+7. **Pre-Push Ref Verification:** Run `python scripts/gqg.py preflight --staged` against the Git index and `python scripts/gqg.py preflight --commit <ref>` for each outgoing ref. Include verified documentation updates with the code and rerun checks after the final change. For server enforcement, require the relevant status checks in GitHub branch rulesets.
+8. **Remote CI & Release (`G10`–`G12`):** Only push/PR/merge/release when authorized and local gates pass. Use a feature branch or Draft PR when checks require remote execution. After push, verify CI runs on the exact target commit SHA before declaring merge or release readiness.
 
 ---
 

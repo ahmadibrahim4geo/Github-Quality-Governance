@@ -27,9 +27,10 @@ def main() -> int:
     steps = [
         ("Validate SKILL.md, links, version & English policy", [sys.executable, "scripts/gqg.py", "validate-skill", "--strict"]),
         ("Verify adapters and compatibility matrix parity", [sys.executable, "scripts/gqg.py", "sync-adapters", "--check"]),
+        ("Verify documentation, HTML graph & language parity", [sys.executable, "scripts/gqg.py", "docs", "verify", "--repo", "."]),
         ("Run security & GitHub Actions workflow audit", [sys.executable, "scripts/gqg.py", "audit", "--repo", "."]),
-        ("Run automated test suite", [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"]),
         ("Verify distribution archive, manifest & SHA256SUMS", [sys.executable, "scripts/gqg.py", "build-dist", "--verify"]),
+        ("Run automated test suite", [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"]),
     ]
 
     for label, cmd in steps:

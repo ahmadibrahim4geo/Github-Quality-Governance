@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GQG — خادم MCP وPreflight والفحص الذاتي</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="stylesheet" href="../../styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <span class="badge">MCP · Preflight · Self-Check</span>
+        <div class="nav-links">
+          <a href="index.html">الأدلة</a>
+          <a href="../../guides/mcp-and-ci.html">English</a>
+        </div>
+      </div>
+      <div class="breadcrumb"><a href="../../index.html">الرئيسية</a> / <a href="index.html">الأدلة</a> / MCP وCI</div>
+      <h1>خادم MCP وPreflight والتحقق الذاتي المستقل</h1>
+      <p class="subtitle">شغّل فحوص ما قبل الدفع دون اتصال بـ GitHub، واختبارات الرفض المستقلة، وخادم MCP عبر stdio.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="doc-section" id="preflight">
+      <h2>فحص الفهرس والالتزامات الصادرة</h2>
+      <pre dir="ltr"><code>python scripts/gqg.py preflight --repo . --staged</code>
+<code>python scripts/gqg.py preflight --repo . --commit HEAD</code>
+<code>python scripts/gqg.py self-check --repo .</code></pre>
+    </section>
+
+    <section class="doc-section" id="mcp">
+      <h2>خادم Stdio MCP</h2>
+      <p>تشغيل خادم JSON-RPC 2.0 عبر stdio مع فصل أدوات القراءة عن أداة المزامنة المحمية <code>gqg_docs_sync</code> (تتطلب <code>confirm=true</code>):</p>
+      <pre dir="ltr"><code>python integrations/mcp/gqg_mcp_server.py</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><a href="gates-and-modes.html">→ السابق: البوابات والأوضاع</a> · <a href="index.html">العودة إلى الأدلة</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/site.js"></script>
+</body>
+</html>

@@ -18,17 +18,12 @@ jobs:
   validate:
     name: Validate (${{ matrix.os }} / Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.12"]
-        include:
-          - os: ubuntu-latest
-            python-version: "3.11"
-          - os: windows-latest
-            python-version: "3.11"
+        os: [ubuntu-latest, windows-latest, macos-15]
+        python-version: ["3.11", "3.12"]
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -38,12 +33,70 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Run unified GQG local/CI quality checks
-        run: python scripts/quality-check.py
+      - name: Run quality checks through PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/quality-check.ps1
+
+      - name: Run quality checks through Bash
+        if: runner.os != 'Windows'
+        shell: bash
+        run: bash scripts/quality-check.sh
+
+      - name: Exercise PowerShell installer with verified distribution
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $archive = "dist/github-quality-governance-$version.zip"
+          $target = Join-Path $env:RUNNER_TEMP "gqg-install-$version"
+          ./installers/install.ps1 install --platform codex --scope project --project-root $target --from-zip $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./installers/install.ps1 verify --platform codex --scope project --project-root $target
+
+      - name: Exercise Bash installer with verified distribution
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          target=$(mktemp -d)
+          bash installers/install.sh install --platform codex --scope project --project-root "$target" --from-zip "dist/github-quality-governance-$version.zip"
+          bash installers/install.sh verify --platform codex --scope project --project-root "$target"
+
+  docs-browser:
+    name: Documentation Browser and Accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.66.0
+          python -m playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/test-tools" --no-audit --no-fund --ignore-scripts axe-core@4.11.1
+      - name: Verify all rendered documentation pages
+        run: python tests/browser_e2e_docs.py --axe "$RUNNER_TEMP/test-tools/node_modules/axe-core/axe.min.js"
+      - name: Verify real MkDocs, Hugo, and Jekyll SSG integration
+        run: |
+          python -m pip install mkdocs==1.6.1
+          sudo apt-get update
+          sudo apt-get install -y hugo ruby-dev build-essential
+          gem install --user-install --no-document jekyll
+          export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
+          python tests/site_generators_e2e.py mkdocs hugo jekyll
+      - name: Enforce engine line and critical branch coverage targets
+        run: |
+          python -m pip install coverage==7.18.0
+          COVERAGE_FILE="$RUNNER_TEMP/gqg-coverage.db" python -m coverage run --branch --source=scripts,installers -m unittest discover -s tests -p "test_*.py"
+          COVERAGE_FILE="$RUNNER_TEMP/gqg-coverage.db" python -m coverage json -o "$RUNNER_TEMP/gqg-coverage.json"
+          python tests/coverage_report.py "$RUNNER_TEMP/gqg-coverage.json" --require-targets
 
   quality-gate:
     name: Quality Gate
-    needs: [validate]
+    needs: [validate, docs-browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -51,9 +104,10 @@ jobs:
       - name: Verify cross-platform matrix passed
         env:
           VALIDATE_RESULT: ${{ needs.validate.result }}
+          BROWSER_RESULT: ${{ needs.docs-browser.result }}
         run: |
-          if [ "$VALIDATE_RESULT" != "success" ]; then
-            echo "Validation matrix failed with result: $VALIDATE_RESULT"
+          if [ "$VALIDATE_RESULT" != "success" ] || [ "$BROWSER_RESULT" != "success" ]; then
+            echo "Validation matrix: $VALIDATE_RESULT. Documentation browser: $BROWSER_RESULT."
             exit 1
           fi
           echo "All required validation jobs passed."

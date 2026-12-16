@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GQG Guides — Technical Documentation Hub</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <span class="badge">GQG <span data-gqg-fact="project.version">1.1.0</span></span>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="../ar/guides/index.html">العربية</a>
+        </div>
+      </div>
+      <div class="breadcrumb"><a href="../index.html">Home</a> / Guides</div>
+      <h1>GQG Technical Guides</h1>
+      <p class="subtitle">Multi-level documentation covering automatic docs synchronization, the 12 quality gates, 14 operating modes, independent self-verification, and the stdio MCP server.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid">
+      <article class="card">
+        <h2>1. Automatic Documentation &amp; Graph Governance</h2>
+        <p>How GQG discovers <code>README.md</code> and <code>docs/index.html</code>, protects live web-app entrypoints, and verifies multi-level HTML links, fragments, case sensitivity, and translations.</p>
+        <a class="card-link" href="docs-governance.html">Read Docs Governance Guide →</a>
+      </article>
+      <article class="card">
+        <h2>2. Quality Gates &amp; Operating Modes</h2>
+        <p>Complete specification for <code>G01</code>–<code>G12</code>, the 7 strict statuses, and the 14 operating modes from read-only audits to preflight and release verification.</p>
+        <a class="card-link" href="gates-and-modes.html">Read Gates &amp; Modes Reference →</a>
+      </article>
+      <article class="card">
+        <h2>3. MCP Server, Preflight &amp; Self-Check</h2>
+        <p>Using <code>preflight</code>, <code>self-check</code>, GitHub Actions auditing, and the zero-dependency stdio MCP server safely.</p>
+        <a class="card-link" href="mcp-and-ci.html">Read MCP &amp; CI Guide →</a>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><a href="../index.html">Back to Home</a> · <a href="../ar/guides/index.html">النسخة العربية</a></p>
+    </div>
+  </footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

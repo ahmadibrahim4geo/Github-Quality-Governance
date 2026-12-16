@@ -15,6 +15,18 @@ class TestSkillAndPolicy(unittest.TestCase):
         self.assertTrue(res["valid"], f"Validation errors: {res['errors']}")
         self.assertEqual(res["version"], (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip())
 
+    def test_version_drift_detected_while_historical_versions_preserved(self) -> None:
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = Path(tmp) / "gqg_clone"
+            shutil.copytree(REPO_ROOT, clone, ignore=shutil.ignore_patterns(".git", "__pycache__", "dist"))
+            agents = clone / "AGENTS.md"
+            agents.write_text(agents.read_text(encoding="utf-8").replace(f"V{gqg.get_gqg_version(clone)}", "V0.9.9"), encoding="utf-8")
+            res = gqg.validate_skill(clone, strict=True)
+            self.assertFalse(res["valid"])
+            self.assertTrue(any("AGENTS.md" in err for err in res["errors"]))
+
     def test_frontmatter_constraints(self) -> None:
         fm, _, errors = gqg.parse_skill_frontmatter(REPO_ROOT / "SKILL.md")
         self.assertEqual(errors, [])

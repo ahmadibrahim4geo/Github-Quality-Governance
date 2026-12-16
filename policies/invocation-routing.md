@@ -47,6 +47,15 @@ Only direct user prompts (or explicit host skill dispatch) authorize activation.
 ## 5. Activation Announcement
 
 Every activation must begin with:
-- **Skill:** `GitHub Quality Governance (GQG) v1.0.0`
+- **Skill:** `GitHub Quality Governance (GQG) v<VERSION>` (matching `VERSION`, e.g., `v1.1.0`)
 - **Mode:** `<Selected Operating Mode>`
 - **Scope:** `<Repository / Branch / Target Files or Read-Only>`
+
+### Mode Contracts & Documentation Sync Behavior
+
+| Mode Group | Modes | Documentation & Site Behavior | Default Mutation Scope |
+|---|---|---|---|
+| Read-Only Analysis | `GQG Audit`, `GQG Review`, `GQG Monitor`, `GQG Report`, `GQG Help` | Inspect and report doc/graph/language drift without writing files | None |
+| Mutating Engineering | `GQG Setup`, `GQG Improve`, `GQG Repair`, `GQG Full` | Automatically plan, sync, and verify `README.md`, `index.html`, linked HTML pages, assets, and translations before completion | Authorized repository & doc files |
+| Security & Pipelines | `GQG Security`, `GQG CI`, `GQG CD` | Read-only during inspection; sync affected docs after any authorized fix or workflow/config change | Audit-only unless fix authorized |
+| Outgoing & Release Gates | `GQG Preflight`, `GQG Release` | Verify exact outgoing commit/staged index & doc parity (`G08`/`G09`/`G11`); reject incomplete or stale docs back to local repair | Validation only (fail on drift) |

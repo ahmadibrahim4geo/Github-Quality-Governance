@@ -1,6 +1,8 @@
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
+import shutil
 from pathlib import Path
 import sys
 
@@ -13,10 +15,28 @@ import install  # noqa: E402
 
 class TestInstallerAndDist(unittest.TestCase):
     def test_build_dist_and_verify_parity(self) -> None:
-        build_res = gqg.build_dist(REPO_ROOT, verify=False)
-        self.assertTrue(build_res["ok"], f"Build failed: {build_res.get('errors')}")
         verify_res = gqg.build_dist(REPO_ROOT, verify=True)
         self.assertTrue(verify_res["ok"], f"Verify failed: {verify_res.get('errors')}")
+        self.assertTrue(verify_res["content_parity"])
+        self.assertTrue(verify_res["archive_byte_parity"])
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            shutil.copytree(REPO_ROOT, source, ignore=shutil.ignore_patterns(".git", ".gqg", "dist", "__pycache__"))
+            build_res = gqg.build_dist(source, verify=False)
+            self.assertTrue(build_res["ok"], f"Build failed: {build_res.get('errors')}")
+            self.assertTrue(build_res["content_parity"])
+            self.assertTrue(build_res["archive_byte_parity"])
+            # Cross-OS / cross-zlib content and manifest parity is exact across all Python/zlib runtimes
+            self.assertEqual(build_res["manifest_sha256"], verify_res["manifest_sha256"])
+            with zipfile.ZipFile(build_res["archive"], "r") as zf:
+                self.assertTrue(all(info.create_system == 3 for info in zf.infolist()))
+            for relative in ("installers/install.ps1", "scripts/quality-check.ps1", "docs/index.html", "docs/styles.css", "docs/assets/site.js"):
+                path = source / relative
+                path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+            self.assertTrue(gqg.build_dist(source, verify=True)["ok"])
+            rebuilt = gqg.build_dist(source, verify=False)
+            # Rebuilding on the same runtime is strictly archive-byte identical even after CRLF/LF changes
+            self.assertEqual(rebuilt["archive_sha256"], build_res["archive_sha256"])
 
     def test_project_install_upgrade_rollback_uninstall(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -36,6 +56,7 @@ class TestInstallerAndDist(unittest.TestCase):
 
             # Mutate installed VERSION to simulate older version, then upgrade with force -> creates backup
             (dest / "VERSION").write_text("0.9.0\n", encoding="utf-8")
+            (dest / "user-notes.txt").write_text("preserve during rollback", encoding="utf-8")
             up = install.install_skill(platform="claude", scope="project", project_root=proj, force=True)
             self.assertTrue(up["verified"])
             self.assertEqual(up["version"], (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip())
@@ -45,6 +66,7 @@ class TestInstallerAndDist(unittest.TestCase):
             rb = install.rollback_skill(platform="claude", scope="project", project_root=proj)
             self.assertTrue(rb["rolled_back"])
             self.assertEqual(rb["version"], "0.9.0")
+            self.assertEqual((dest / "user-notes.txt").read_text(encoding="utf-8"), "preserve during rollback")
 
             # Uninstall removes only skill folder and preserves user file
             rm = install.uninstall_skill(platform="claude", scope="project", project_root=proj)
@@ -53,7 +75,8 @@ class TestInstallerAndDist(unittest.TestCase):
             self.assertEqual((proj / "existing_user_file.txt").read_text(encoding="utf-8"), "keep-me")
 
     def test_offline_zip_install_and_bad_sha_rejection(self) -> None:
-        build_res = gqg.build_dist(REPO_ROOT, verify=False)
+        build_res = gqg.build_dist(REPO_ROOT, verify=True)
+        self.assertTrue(build_res["ok"], build_res["errors"])
         zip_path = Path(build_res["archive"])
         good_sha = build_res["archive_sha256"]
 
@@ -120,6 +143,32 @@ class TestInstallerAndDist(unittest.TestCase):
                     scope="project",
                     project_root=proj,
                     from_zip=Path(tmp) / "missing.zip",
+                    force=True,
+                )
+            self.assertTrue(dest.exists())
+            self.assertEqual(marker.read_text(encoding="utf-8"), original_content)
+
+            rename = Path.rename
+
+            def fail_after_backup(path, target):
+                if path.parent.name.startswith(".gqg-stage-"):
+                    raise OSError("simulated swap failure")
+                return rename(path, target)
+
+            with mock.patch.object(Path, "rename", autospec=True, side_effect=fail_after_backup):
+                with self.assertRaisesRegex(OSError, "simulated swap failure"):
+                    install.install_skill(platform="agents", scope="project", project_root=proj, force=True)
+            self.assertEqual(marker.read_text(encoding="utf-8"), original_content)
+
+            # Q09: Corrupt ZIP archive during forced upgrade also preserves existing working install
+            corrupt_zip = Path(tmp) / "corrupt.zip"
+            corrupt_zip.write_bytes(b"PK-corrupted-bytes")
+            with self.assertRaises(zipfile.BadZipFile):
+                install.install_skill(
+                    platform="agents",
+                    scope="project",
+                    project_root=proj,
+                    from_zip=corrupt_zip,
                     force=True,
                 )
             self.assertTrue(dest.exists())

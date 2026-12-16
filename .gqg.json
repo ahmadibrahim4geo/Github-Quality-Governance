@@ -1,0 +1,27 @@
+{
+  "version": "1.1.0",
+  "profiles": ["ai-skill", "ai-agent", "python"],
+  "preferred_response_language": "en",
+  "strict_actions_pinning": true,
+  "require_clean_git_for_push": true,
+  "docs": {
+    "readme_path": "README.md",
+    "docs_root": "docs",
+    "landing_page": "docs/index.html",
+    "languages": ["en", "ar"],
+    "primary_language": "en",
+    "clean_urls": true,
+    "published_release": {
+      "tag": "v1.0.1",
+      "url": "https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.0.1"
+    },
+    "facts": {
+      "name": "GitHub Quality Governance (GQG)",
+      "description": "Universal, platform-agnostic, model-agnostic engineering governance skill for 12-gate quality assurance, automatic documentation & multi-page site synchronization, pre-push verification, GitHub Actions security, and release integrity.",
+      "install_cmd": "python installers/install.py install --platform agents --scope project --project-root /path/to/repo",
+      "quickstart_cmd": "python scripts/quality-check.py",
+      "test_cmd": "python -m unittest discover -s tests -p \"test_*.py\" -v",
+      "license": "MIT"
+    }
+  }
+}

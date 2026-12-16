@@ -85,6 +85,15 @@ class TestInvocationRouting(unittest.TestCase):
             res = gqg.route_invocation(prompt)
             self.assertTrue(res["activated"])
             self.assertEqual(res["mode"], expected_mode)
+            self.assertIn("contract", res)
+            self.assertIn("docs_behavior", res["contract"])
+
+    def test_q17_negation_in_arabic_and_logs_never_triggers(self) -> None:
+        neg_ar = "\u0644\u0627 \u062a\u0641\u0639\u0644 gqg \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0645\u0644\u0641"
+        res_ar = gqg.route_invocation(neg_ar)
+        self.assertFalse(res_ar["activated"])
+        res_log = gqg.route_invocation("2026-12-16 10:00:00 GQG audit failed", source_type="user_prompt")
+        self.assertFalse(res_log["activated"])
 
 
 if __name__ == "__main__":

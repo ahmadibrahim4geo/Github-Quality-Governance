@@ -1,7 +1,12 @@
 {
   "name": "github-quality-governance",
-  "version": "1.0.1",
-  "description": "MCP resource and prompt descriptor for GitHub Quality Governance (GQG)",
+  "version": "1.1.0",
+  "description": "MCP stdio server and resource descriptor for GitHub Quality Governance (GQG)",
+  "server": {
+    "command": "python",
+    "args": ["integrations/mcp/gqg_mcp_server.py"],
+    "transport": "stdio"
+  },
   "resources": [
     {
       "uri": "gqg://skill/core",
@@ -20,11 +25,20 @@
       "name": "Project Profiles",
       "mimeType": "application/json",
       "path": "../../profiles/profiles.json"
+    },
+    {
+      "uri": "gqg://compatibility/registry",
+      "name": "Compatibility Registry",
+      "mimeType": "application/json",
+      "path": "../../compatibility/registry.json"
     }
   ],
   "tools_pattern": {
     "discover": "python scripts/gqg.py discover --repo <path>",
     "audit": "python scripts/gqg.py audit --repo <path>",
-    "gates": "python scripts/gqg.py gates --repo <path> --run-tests"
+    "gates": "python scripts/gqg.py gates --repo <path> --run-tests",
+    "docs_plan": "python scripts/gqg.py docs plan --repo <path>",
+    "docs_sync": "python scripts/gqg.py docs sync --repo <path>",
+    "docs_verify": "python scripts/gqg.py docs verify --repo <path>"
   }
 }

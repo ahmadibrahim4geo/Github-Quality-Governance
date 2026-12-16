@@ -17,6 +17,30 @@
       }
     },
     "strict_actions_pinning": { "type": "boolean" },
-    "require_clean_git_for_push": { "type": "boolean" }
+    "require_clean_git_for_push": { "type": "boolean" },
+    "docs": {
+      "type": "object",
+      "properties": {
+        "readme_path": { "type": "string" },
+        "docs_root": { "type": "string" },
+        "landing_page": { "type": "string" },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "primary_language": { "type": "string" },
+        "site_generator": { "type": "string" },
+        "source_dir": { "type": "string" },
+        "build_command": { "type": "string" },
+        "clean_urls": { "type": "boolean" },
+        "base_url": { "type": "string" },
+        "archive_globs": { "type": "array", "items": { "type": "string" } },
+        "published_release": {
+          "type": "object",
+          "properties": {
+            "tag": { "type": "string" },
+            "url": { "type": "string" }
+          }
+        },
+        "facts": { "type": "object" }
+      }
+    }
   }
 }

@@ -21,7 +21,7 @@ import shutil
 import sys
 import tempfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Dict, List, Optional
 
 
@@ -50,6 +50,7 @@ INSTALL_ITEMS = [
     "SKILL.md",
     "AGENTS.md",
     "README.md",
+    "README.ar.md",
     "CHANGELOG.md",
     "LICENSE",
     "VERSION",
@@ -62,6 +63,7 @@ INSTALL_ITEMS = [
     "integrations",
     "templates",
     "scripts",
+    "docs",
 ]
 
 
@@ -98,7 +100,7 @@ def _backup_existing(target: Path, backup_root: Path) -> Path:
         if not backup_dir.exists():
             break
         counter += 1
-    shutil.copytree(target, backup_dir)
+    target.rename(backup_dir)
     return backup_dir
 
 
@@ -141,9 +143,17 @@ def _extract_from_zip(zip_path: Path, dest: Path, expected_sha256: Optional[str]
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         with zipfile.ZipFile(zip_path, "r") as zf:
+            seen = set()
             for info in zf.infolist():
-                if info.filename.startswith("/") or ".." in Path(info.filename).parts:
+                relative = PurePosixPath(info.filename)
+                windows = PureWindowsPath(info.filename)
+                normalized = relative.as_posix().casefold()
+                if (relative.is_absolute() or windows.anchor or "\\" in info.filename
+                        or ".." in relative.parts or any(":" in part for part in relative.parts)):
                     raise ValueError(f"Unsafe path in archive: {info.filename}")
+                if normalized in seen:
+                    raise ValueError(f"Duplicate path in archive: {info.filename}")
+                seen.add(normalized)
             zf.extractall(tmp_path)
 
         extracted_root = tmp_path / SKILL_NAME
@@ -153,15 +163,38 @@ def _extract_from_zip(zip_path: Path, dest: Path, expected_sha256: Optional[str]
 
 
 def verify_installation(dest: Path) -> Dict[str, object]:
-    required = ["SKILL.md", "VERSION", "quality-gates/gates.json", "profiles/profiles.json", "scripts/gqg.py"]
-    missing = [r for r in required if not (dest / r).exists()]
-    version = (dest / "VERSION").read_text(encoding="utf-8").strip() if (dest / "VERSION").exists() else None
+    required = [
+        "SKILL.md",
+        "VERSION",
+        "quality-gates/gates.json",
+        "profiles/profiles.json",
+        "scripts/gqg.py",
+    ]
+    version = (dest / "VERSION").read_text(encoding="utf-8").strip() if (dest / "VERSION").is_file() else None
+    if version not in {"1.0.0", "1.0.1"}:
+        required.extend(["scripts/gqg_docs.py", "scripts/gqg_github.py", "scripts/gqg_profiles.py", "scripts/gqg_self_verifier.py"])
+    missing = [r for r in required if not (dest / r).is_file()]
     return {
         "verified": len(missing) == 0,
         "path": str(dest),
         "version": version,
         "missing": missing,
     }
+
+
+def _swap_installation(staged: Path, dest: Path, *, force: bool) -> Optional[Path]:
+    backup = None
+    if dest.exists():
+        if not force:
+            raise FileExistsError(f"Destination already exists: {dest}")
+        backup = _backup_existing(dest, dest.parent / ".gqg-backups")
+    try:
+        staged.rename(dest)
+    except OSError:
+        if backup and not dest.exists():
+            backup.rename(dest)
+        raise
+    return backup
 
 
 def install_skill(
@@ -176,9 +209,6 @@ def install_skill(
     force: bool = False,
 ) -> Dict[str, object]:
     dest = resolve_target_dir(platform, scope, project_root, custom_dir, home_override)
-    backup_root = dest.parent / ".gqg-backups"
-    backup_created: Optional[Path] = None
-
     if dest.exists() and not force:
         raise FileExistsError(
             f"Destination already exists: {dest}. Re-run with --force (creates backup) or use uninstall."
@@ -200,16 +230,7 @@ def install_skill(
             raise RuntimeError(f"Staged installation failed verification: missing {staged_check['missing']}")
 
         # 2. Backup existing install and perform swap with automatic rollback on failure
-        if dest.exists():
-            backup_created = _backup_existing(dest, backup_root)
-            shutil.rmtree(dest)
-
-        try:
-            shutil.move(str(staged_dest), str(dest))
-        except Exception:
-            if backup_created and backup_created.exists() and not dest.exists():
-                shutil.copytree(backup_created, dest)
-            raise
+        backup_created = _swap_installation(staged_dest, dest, force=force)
     finally:
         if stage_parent.exists():
             shutil.rmtree(stage_parent, ignore_errors=True)
@@ -248,9 +269,13 @@ def rollback_skill(
     if backup is None:
         return {"rolled_back": False, "reason": "No backup found."}
 
-    if dest.exists():
-        shutil.rmtree(dest)
-    shutil.copytree(backup, dest)
+    with tempfile.TemporaryDirectory(prefix=".gqg-restore-", dir=dest.parent) as stage_dir:
+        staged = Path(stage_dir) / SKILL_NAME
+        shutil.copytree(backup, staged, symlinks=True)
+        verify = verify_installation(staged)
+        if not verify["verified"]:
+            return {"rolled_back": False, "reason": "Backup failed verification", "missing": verify["missing"]}
+        _swap_installation(staged, dest, force=True)
     check = verify_installation(dest)
     return {"rolled_back": True, "restored_from": str(backup), **check}
 
