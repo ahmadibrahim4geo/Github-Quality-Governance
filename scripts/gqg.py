@@ -1066,6 +1066,9 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
                 arc_name = f"{prefix}/{rel}"
                 raw = _distribution_bytes(fpath)
                 info = zipfile.ZipInfo(arc_name, date_time=fixed_dt)
+                info.create_system = 3
+                info.create_version = 20
+                info.extract_version = 20
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o644 << 16
                 zf.writestr(info, raw)
@@ -1164,6 +1167,7 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
                     if entry["sha256"] != exp_sha or entry["size"] != exp_size:
                         errors.append(f"manifest.json metadata mismatch for {epath}")
 
+    content_parity = True
     try:
         with zipfile.ZipFile(archive_path, "r") as zf:
             actual_map: Dict[str, Tuple[str, int]] = {}
@@ -1176,6 +1180,7 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
                 actual_map[info.filename] = (sha256_bytes(data), len(data))
 
             if set(actual_map.keys()) != set(expected_map.keys()):
+                content_parity = False
                 missing = sorted(set(expected_map.keys()) - set(actual_map.keys()))
                 extra = sorted(set(actual_map.keys()) - set(expected_map.keys()))
                 if missing:
@@ -1185,16 +1190,30 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
             else:
                 for k, exp_meta in expected_map.items():
                     if actual_map[k] != exp_meta:
+                        content_parity = False
                         errors.append(f"Parity content mismatch for {k}")
     except (zipfile.BadZipFile, EOFError, OSError) as exc:
+        content_parity = False
         errors.append(f"Corrupt or unreadable archive: {exc}")
+
+    archive_sha_now = sha256_bytes(archive_path.read_bytes()) if archive_path.exists() else None
+    manifest_sha_now = sha256_bytes(manifest_path.read_bytes()) if manifest_path.exists() else None
+    archive_byte_parity = (
+        archive_sha_now is not None
+        and seen_sum_targets.get(archive_name) == archive_sha_now
+        and manifest_sha_now is not None
+        and seen_sum_targets.get("manifest.json") == manifest_sha_now
+    )
 
     return {
         "ok": len(errors) == 0,
         "version": version,
         "archive": str(archive_path),
         "file_count": len(files),
-        "archive_sha256": sha256_bytes(archive_path.read_bytes()) if archive_path.exists() else None,
+        "archive_sha256": archive_sha_now,
+        "manifest_sha256": manifest_sha_now,
+        "content_parity": content_parity,
+        "archive_byte_parity": archive_byte_parity,
         "errors": errors,
     }
 

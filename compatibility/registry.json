@@ -148,7 +148,7 @@
       "platform_name": "OpenAI Codex (CLI / IDE / Cloud)",
       "category": "OpenAI",
       "official_documentation": "https://developers.openai.com/codex/skills/",
-      "supported_versions": "Codex CLI / IDE / Cloud",
+      "supported_versions": "Codex CLI 0.178.0+ / IDE / Cloud",
       "integration_method": "Native Agent Skills (.agents/skills/github-quality-governance/) + AGENTS.md",
       "installation_location": "~/.agents/skills/github-quality-governance/ or <repo>/.agents/skills/github-quality-governance/",
       "invocation_method": "Explicit $github-quality-governance, /skills, or natural-language GQG prompt",
@@ -160,10 +160,10 @@
         "git_github": true
       },
       "permission_requirements": "Codex sandbox approval for network/git push in Cloud/CLI",
-      "known_limitations": "Codex Cloud sandboxes may restrict outbound network access for remote GitHub checks.",
-      "test_evidence": "Validated SKILL.md and .agents/skills installation layout locally; live Codex runtime not executed in this environment.",
-      "last_verification_date": "2026-12-15",
-      "classification": "Documented but Untested"
+      "known_limitations": "Codex CLI 0.178.0 verified live on Windows; Codex IDE and Cloud runtimes remain subject to host sandbox network rules.",
+      "test_evidence": "Executed live OpenAI Codex CLI 0.178.0 (`codex exec --sandbox read-only`) against an isolated repo with `.agents/skills/github-quality-governance/` installed via `installers/install.py --platform codex`; Codex discovered `SKILL.md`, announced Skill/Mode/Scope (`GitHub Quality Governance (GQG) v1.1.0`, `GQG Audit`), ran `gqg_docs` verification, and reported missing `docs/index.html` without modifying files (2026-12-16).",
+      "last_verification_date": "2026-12-16",
+      "classification": "Native — Verified"
     },
     {
       "id": "openai-chatgpt-agents-api",

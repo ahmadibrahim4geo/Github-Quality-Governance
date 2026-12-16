@@ -299,6 +299,65 @@ class TestAll35Profiles(unittest.TestCase):
                 disc = gqg.discover_project(root, REPO_ROOT)
                 self.assertIn(prof_id, disc["detected_profiles"], f"Failed detecting {prof_id}")
 
+    def test_native_cc_meson_standalone_infra_r_julia_and_database_sql(self) -> None:
+        # 1. Database SQL syntax + idempotency in isolated sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _add_minimal_docs(root)
+            (root / "alembic.ini").write_text("[alembic]\n", encoding="utf-8")
+            (root / "001_init.sql").write_text("CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, name TEXT);\n", encoding="utf-8")
+            (root / "002_seed.sql").write_text("INSERT OR IGNORE INTO items (id, name) VALUES (1, 'ok');\n", encoding="utf-8")
+            res_ok = gqg_profiles.evaluate_test_gate(root, ["database"], False, [])
+            self.assertEqual(res_ok["status"], "PASS")
+            self.assertEqual(res_ok["passed"], 2)
+
+            # Non-idempotent or broken SQL must FAIL G04
+            (root / "003_bad.sql").write_text("CREATE TABLE dup (id INT);\n", encoding="utf-8")
+            res_fail = gqg_profiles.evaluate_test_gate(root, ["database"], False, [])
+            self.assertEqual(res_fail["status"], "FAIL")
+
+        # 2. Meson, standalone C/C++, and Infra (terraform, helm, hadolint, docker compose) PASS / FAIL / BLOCKED
+        build_cases = [
+            ("meson.build", "c", "meson", "project('demo', 'c')\n"),
+            ("main.cpp", "cpp", "g++", "int main() { return 0; }\n"),
+            ("main.tf", "infrastructure", "terraform", "terraform {}\n"),
+            ("Chart.yaml", "infrastructure", "helm", "apiVersion: v2\nname: demo\n"),
+            ("Dockerfile", "infrastructure", "hadolint", "FROM alpine:3.20\n"),
+            ("compose.yaml", "infrastructure", "docker", "services: {}\n"),
+        ]
+        for fname, prof, tool, body in build_cases:
+            with self.subTest(case=fname), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / fname).write_text(body, encoding="utf-8")
+                with mock.patch.object(gqg_profiles.shutil, "which", return_value=None):
+                    st_b, _, _ = gqg_profiles.evaluate_build_gate(root, [prof], False, True, "PASS", [])
+                self.assertEqual(st_b, "BLOCKED")
+                for rc, exp in [(0, "PASS"), (1, "FAIL")]:
+                    with mock.patch.object(gqg_profiles.shutil, "which", side_effect=lambda x, t=tool: t if x == t else None):
+                        with mock.patch.object(gqg_profiles, "_run_tool", return_value=(rc, "", "err")):
+                            st, _, _ = gqg_profiles.evaluate_build_gate(root, [prof], False, True, "PASS", [])
+                    self.assertEqual(st, exp)
+
+        # 3. R, Julia, and Meson test runners + parsers
+        test_cases = [
+            ("DESCRIPTION", "r", "Rscript", "[ FAIL 0 | WARN 0 | SKIP 0 | PASS 3 ]", 3, 0),
+            ("Project.toml", "julia", "julia", "Test Summary: | Pass\nDemo          |    4", 4, 0),
+            ("meson.build", "c", "meson", "Ok:                 2\nExpected Fail:      0\nFail:               0\nUnexpected Pass:    0\nSkipped:            0", 2, 0),
+        ]
+        for fname, prof, tool, out_txt, exp_p, exp_f in test_cases:
+            with self.subTest(test_runner=prof), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / fname).write_text("demo\n", encoding="utf-8")
+                with mock.patch.object(gqg_profiles.shutil, "which", return_value=None):
+                    blocked = gqg_profiles.evaluate_test_gate(root, [prof], False, [])
+                self.assertEqual(blocked["status"], "BLOCKED")
+                with mock.patch.object(gqg_profiles.shutil, "which", side_effect=lambda x, t=tool: t if x == t else None):
+                    with mock.patch.object(gqg_profiles, "_run_tool", return_value=(0, out_txt, "")):
+                        passed = gqg_profiles.evaluate_test_gate(root, [prof], False, [])
+                self.assertEqual(passed["status"], "PASS")
+                self.assertEqual(passed["passed"], exp_p)
+                self.assertEqual(passed["failed"], exp_f)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,7 @@ import importlib.util
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -251,7 +252,7 @@ def parse_test_output(combined: str, rc: int, runner: str = "auto") -> Dict[str,
                 f = 1
             return {"total": t, "passed": p, "failed": f, "skipped": s}
 
-    if runner in {"maven", "gradle", "ctest", "phpunit", "rspec", "swift", "dart", "flutter", "dbt"}:
+    if runner in {"maven", "gradle", "ctest", "phpunit", "rspec", "swift", "dart", "flutter", "dbt", "r", "julia", "meson"}:
         result = _parse_native_suite(combined, runner)
         if result is not None:
             p, f, s = result
@@ -303,6 +304,9 @@ def _parse_native_suite(output: str, runner: str) -> Optional[Tuple[int, int, in
         "dart": r"\+(\d+)(?:\s+~(\d+))?(?:\s+-(\d+))?: (?:All tests passed|Some tests failed)",
         "flutter": r"\+(\d+)(?:\s+~(\d+))?(?:\s+-(\d+))?: (?:All tests passed|Some tests failed)",
         "dbt": r"PASS=(\d+) WARN=\d+ ERROR=(\d+) SKIP=(\d+)",
+        "r": r"\[\s*FAIL\s+(\d+)\s*\|\s*WARN\s+\d+\s*\|\s*SKIP\s+(\d+)\s*\|\s*PASS\s+(\d+)\s*\]",
+        "julia": r"Test Summary:[^\n]*\n[^\n]*\|\s*(\d+)\s+(\d+)?\s*(\d+)?",
+        "meson": r"Ok:\s*(\d+)\s+Expected Fail:\s*\d+\s+Fail:\s*(\d+)\s+Unexpected Pass:\s*\d+\s+Skipped:\s*(\d+)",
     }
     matches = re.findall(patterns[runner], output)
     if not matches:
@@ -322,7 +326,13 @@ def _parse_native_suite(output: str, runner: str) -> Optional[Tuple[int, int, in
     if runner in {"dart", "flutter"}:
         passed, skipped, failed = counts
         return passed, failed, skipped
-    if runner == "dbt":
+    if runner == "r":
+        failed, skipped, passed = counts
+        return passed, failed, skipped
+    if runner == "julia":
+        passed, failed, skipped = counts[0], counts[1] if len(counts) > 1 else 0, 0
+        return passed, failed, skipped
+    if runner in {"dbt", "meson"}:
         return counts
     total, failed, *skipped_counts = counts
     skipped = skipped_counts[0] if skipped_counts else 0
@@ -406,6 +416,24 @@ def _validate_domain_checks(repo_path: Path, profiles: List[str], ignore_dirs: L
                 except Exception as exc:  # noqa: BLE001
                     return "FAIL", f"Invalid plugin manifest {mp}: {exc}", 0, 1
 
+    # Database / SQL migration syntax & idempotency check in isolated in-memory SQLite
+    if ("database" in profiles or "data-pipeline" in profiles) and not (repo_path / "tests").is_dir():
+        sql_files = sorted(f for f in repo_path.rglob("*.sql") if not any(p in ignore_set for p in f.parts))
+        if sql_files:
+            checked = 0
+            conn = sqlite3.connect(":memory:")
+            try:
+                for sf in sql_files:
+                    sql_txt = sf.read_text(encoding="utf-8", errors="replace")
+                    conn.executescript(sql_txt)
+                    conn.executescript(sql_txt)  # Idempotency check
+                    checked += 1
+            except sqlite3.Error as exc:
+                return "FAIL", f"SQL migration validation failed in {sf.name}: {exc}", checked, 1
+            finally:
+                conn.close()
+            return "PASS", f"Validated {checked} SQL migration script(s) for syntax and idempotency.", checked, 0
+
     return None
 
 
@@ -442,7 +470,7 @@ def _build_families(root: Path, files: List[Path]) -> List[str]:
         ("rust", "Cargo.toml" in names), ("go", "go.mod" in names),
         ("dotnet", any(path.parent == root and path.suffix in {".csproj", ".fsproj", ".sln", ".slnx"} for path in files)),
         ("jvm", bool(names & {"pom.xml", "build.gradle", "build.gradle.kts"}) or ".java" in exts),
-        ("native", bool(names & {"CMakeLists.txt", "Makefile", "meson.build"})),
+        ("native", bool(names & {"CMakeLists.txt", "Makefile", "meson.build"}) or bool(exts & {".c", ".cpp", ".cc", ".cxx"})),
         ("swift", "Package.swift" in names), ("dart", "pubspec.yaml" in names),
         ("node", "package.json" in names or "tsconfig.json" in names),
         ("site", bool(names & {"mkdocs.yml", "mkdocs.yaml", "hugo.toml", "hugo.yaml", "_config.yml"})),
@@ -463,6 +491,60 @@ def _run_cmake(root: Path, *, test: bool) -> Tuple[int, str, str]:
             if rc:
                 return rc, out, err
         return rc, out, err
+
+
+def _evaluate_native_cc_build(repo_path: Path, files: List[Path]) -> Tuple[str, str, List[Dict[str, Any]]]:
+    cmds: List[Dict[str, Any]] = []
+    if (repo_path / "CMakeLists.txt").is_file():
+        if not shutil.which("cmake"):
+            return "BLOCKED", "CMakeLists.txt detected but 'cmake' is unavailable.", cmds
+        rc, _, err = _run_cmake(repo_path, test=False)
+        cmds.append({"command": "cmake configure and build (isolated)", "exit_code": rc})
+        return ("PASS" if rc == 0 else "FAIL"), ("CMake build succeeded." if rc == 0 else f"CMake build failed: {err.strip()[:200]}"), cmds
+    if (repo_path / "Makefile").is_file():
+        if not shutil.which("make"):
+            return "BLOCKED", "Makefile detected but 'make' is unavailable.", cmds
+        rc, _, err = _run_tool(["make"], repo_path, timeout=180)
+        cmds.append({"command": "make", "exit_code": rc})
+        return ("PASS" if rc == 0 else "FAIL"), ("Make build succeeded." if rc == 0 else f"Make build failed: {err.strip()[:200]}"), cmds
+    if (repo_path / "meson.build").is_file():
+        if not shutil.which("meson"):
+            return "BLOCKED", "meson.build detected but 'meson' is unavailable.", cmds
+        with tempfile.TemporaryDirectory(prefix="gqg-meson-") as bdir:
+            rc, _, err = _run_tool(["meson", "setup", bdir], repo_path, timeout=120)
+            if rc == 0:
+                rc, _, err = _run_tool(["meson", "compile", "-C", bdir], repo_path, timeout=180)
+        cmds.append({"command": "meson setup && compile", "exit_code": rc})
+        return ("PASS" if rc == 0 else "FAIL"), ("Meson build succeeded." if rc == 0 else f"Meson build failed: {err.strip()[:200]}"), cmds
+    cpp_files = [str(f) for f in files if f.suffix.lower() in {".cpp", ".cc", ".cxx"}]
+    c_files = [str(f) for f in files if f.suffix.lower() == ".c"]
+    compiler = (shutil.which("g++") or shutil.which("clang++")) if cpp_files else (shutil.which("gcc") or shutil.which("clang"))
+    if not compiler:
+        return "BLOCKED", "Standalone C/C++ sources detected but no C/C++ compiler is available.", cmds
+    target_files = cpp_files or c_files
+    rc, _, err = _run_tool([compiler, "-fsyntax-only", *target_files], repo_path, timeout=120)
+    cmds.append({"command": f"{Path(compiler).name} -fsyntax-only ({len(target_files)} file(s))", "exit_code": rc})
+    return ("PASS" if rc == 0 else "FAIL"), ("C/C++ syntax check succeeded." if rc == 0 else f"C/C++ compile failed: {err.strip()[:200]}"), cmds
+
+
+def _evaluate_infra_build(repo_path: Path) -> Tuple[str, str, List[Dict[str, Any]]]:
+    cmds: List[Dict[str, Any]] = []
+    checks = [
+        (bool(list(repo_path.glob("*.tf"))), "terraform", ["terraform", "validate"]),
+        ((repo_path / "Chart.yaml").is_file(), "helm", ["helm", "lint", "."]),
+        ((repo_path / "Dockerfile").is_file(), "hadolint", ["hadolint", "Dockerfile"]),
+        ((repo_path / "compose.yaml").is_file() or (repo_path / "docker-compose.yml").is_file(), "docker", ["docker", "compose", "config", "-q"]),
+    ]
+    for present, tool, cmd in checks:
+        if not present:
+            continue
+        if not shutil.which(tool):
+            return "BLOCKED", f"Infrastructure manifest detected but '{tool}' is unavailable.", cmds
+        rc, out, err = _run_tool(cmd, repo_path, timeout=120)
+        cmds.append({"command": " ".join(cmd), "exit_code": rc})
+        if rc != 0:
+            return "FAIL", f"{tool} validation failed: {(err or out).strip()[:200]}", cmds
+    return ("PASS", "Infrastructure validation succeeded.", cmds) if cmds else ("BLOCKED", "No supported infrastructure validator available.", cmds)
 
 
 def _evaluate_build_target(
@@ -525,18 +607,8 @@ def _evaluate_build_target(
             return ("PASS" if rc == 0 else "FAIL"), ("javac compilation succeeded." if rc == 0 else f"javac failed: {err.strip()[:200]}"), cmds
 
     # C / C++
-    if family == "native" and (repo_path / "CMakeLists.txt").is_file():
-        if not shutil.which("cmake"):
-            return "BLOCKED", "CMakeLists.txt detected but 'cmake' is unavailable.", cmds
-        rc, _, err = _run_cmake(repo_path, test=False)
-        cmds.append({"command": "cmake configure and build (isolated)", "exit_code": rc})
-        return ("PASS" if rc == 0 else "FAIL"), ("CMake build succeeded." if rc == 0 else f"CMake build failed: {err.strip()[:200]}"), cmds
-    if family == "native" and (repo_path / "Makefile").is_file():
-        if not shutil.which("make"):
-            return "BLOCKED", "Makefile detected but 'make' is unavailable.", cmds
-        rc, _, err = _run_tool(["make"], repo_path, timeout=180)
-        cmds.append({"command": "make", "exit_code": rc})
-        return ("PASS" if rc == 0 else "FAIL"), ("Make build succeeded." if rc == 0 else f"Make build failed: {err.strip()[:200]}"), cmds
+    if family == "native":
+        return _evaluate_native_cc_build(repo_path, files)
 
     # Swift / Dart / Flutter
     if family == "swift":
@@ -618,10 +690,7 @@ def _evaluate_build_target(
 
     # Infrastructure checks
     if family == "infra":
-        if list(repo_path.glob("*.tf")) and not shutil.which("terraform"):
-            return "BLOCKED", "Terraform files detected but 'terraform' is unavailable.", cmds
-        if (repo_path / "Dockerfile").is_file() and not shutil.which("hadolint") and not shutil.which("docker"):
-            return "BLOCKED", "Dockerfile detected but neither 'hadolint' nor 'docker' is available.", cmds
+        return _evaluate_infra_build(repo_path)
 
     native_builds = {
         "php": ["composer", "validate", "--strict"],
@@ -699,7 +768,9 @@ def _native_test_commands(root: Path, ignore_dirs: List[str], submodules: List[P
         commands.append(("gradle", ["gradle", "test", "--console=plain"]))
     if (root / "CMakeLists.txt").is_file():
         commands.append(("ctest", ["ctest"]))
-    elif (root / "Makefile").is_file() or (root / "meson.build").is_file():
+    elif (root / "meson.build").is_file():
+        commands.append(("meson", ["meson", "test"]))
+    elif (root / "Makefile").is_file():
         missing.append("A native C/C++ test target must be configured for this build layout.")
     if (root / "pubspec.yaml").is_file():
         runner = "flutter" if _uses_flutter(root) else "dart"
@@ -731,9 +802,10 @@ def _native_test_commands(root: Path, ignore_dirs: List[str], submodules: List[P
     elif any(path.suffix in {".js", ".mjs", ".cjs", ".ts", ".tsx"} for path in files) and (root / "package.json").is_file():
         missing.append("Node package has executable sources without a configured test suite.")
 
-    for marker, tool in (("DESCRIPTION", "Rscript"), ("Project.toml", "julia")):
-        if (root / marker).is_file():
-            missing.append(f"{marker} requires a {tool} test suite with supported result reporting.")
+    if (root / "DESCRIPTION").is_file():
+        commands.append(("r", ["Rscript", "-e", "testthat::test_local()"]))
+    if (root / "Project.toml").is_file():
+        commands.append(("julia", ["julia", "--project=.", "-e", "using Pkg; Pkg.test()"]))
     return commands, missing
 
 

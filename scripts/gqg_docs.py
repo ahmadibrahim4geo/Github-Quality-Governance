@@ -148,13 +148,19 @@ def _is_archive_rel(rel_posix: str, extra_globs: List[str]) -> bool:
 def _exact_case_path_exists(root: Path, candidate: Path) -> Tuple[bool, Optional[str]]:
     """Verify exact segment casing on disk even on case-insensitive filesystems (Windows/macOS)."""
     root_abs = Path(os.path.abspath(str(root)))
+    root_res = root.resolve()
     cand_abs = Path(os.path.normpath(os.path.abspath(str(candidate))))
-    try:
-        rel = cand_abs.relative_to(root_abs)
-    except ValueError:
+    rel: Optional[Path] = None
+    for base in (root_res, root_abs):
+        try:
+            rel = cand_abs.relative_to(base)
+            break
+        except ValueError:
+            continue
+    if rel is None:
         return False, "escapes_root"
 
-    curr = root_abs
+    curr = root_res
     for part in rel.parts:
         if not curr.is_dir():
             return False, f"missing_parent:{curr.name}"
@@ -1632,17 +1638,27 @@ def _replace_file(path: Path, content: Optional[bytes]) -> None:
 
 
 def _owned_target(root: Path, rel: str) -> Path:
-    path = root / rel
-    if path.resolve() != path or not path.is_relative_to(root):
+    root_resolved = root.resolve()
+    rel_path = Path(rel)
+    if rel_path.is_absolute() or ".." in rel_path.parts:
         raise ValueError(f"Documentation path is outside the workspace or traverses a symlink: {rel}")
-    return path
+    curr = root_resolved
+    for part in rel_path.parts:
+        curr = curr / part
+        if curr.is_symlink():
+            raise ValueError(f"Documentation path is outside the workspace or traverses a symlink: {rel}")
+    resolved = curr.resolve()
+    if not resolved.is_relative_to(root_resolved):
+        raise ValueError(f"Documentation path is outside the workspace or traverses a symlink: {rel}")
+    return curr
 
 
 def _generated_files(root: Path, relative_dir: str) -> Dict[str, bytes]:
-    directory = _owned_target(root, relative_dir)
-    if directory == root:
+    root_resolved = root.resolve()
+    directory = _owned_target(root_resolved, relative_dir)
+    if directory == root_resolved:
         raise ValueError("A generator must use a dedicated output directory.")
-    return {path.relative_to(root).as_posix(): _owned_target(root, path.relative_to(root).as_posix()).read_bytes()
+    return {path.relative_to(root_resolved).as_posix(): _owned_target(root_resolved, path.relative_to(root_resolved).as_posix()).read_bytes()
             for path in directory.rglob("*") if path.is_file()}
 
 
@@ -1661,7 +1677,7 @@ def sync_docs(
         return excluded(directory, names) | {name for name in names if os.path.islink(Path(directory) / name)}
 
     with tempfile.TemporaryDirectory(prefix="gqg-docs-stage-") as tmp:
-        stage_root = Path(tmp) / (repo_path.name or "repo")
+        stage_root = Path(tmp).resolve() / (repo_path.name or "repo")
         shutil.copytree(repo_path, stage_root, ignore=ignore)
         plan = plan_docs_sync(stage_root, skill_root=skill_root, profiles=profiles, renames=renames)
         candidates = plan["candidate_files"]

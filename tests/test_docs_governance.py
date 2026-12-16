@@ -553,6 +553,64 @@ class TestDocsGovernance(unittest.TestCase):
             g08 = next(g for g in gates_data["gates"] if g["id"] == "G08")
             self.assertEqual(g08["status"], "PASS")
 
+    def test_owned_target_handles_unresolved_workspace_root_and_blocks_traversal(self) -> None:
+        """Regression test for Windows 8.3 short paths & macOS /var -> /private/var staging roots."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text("# Root\n", encoding="utf-8")
+            # Unresolved path with redundant segments must resolve cleanly inside workspace
+            unresolved = root / "." / "sub" / ".."
+            target = gqg_docs._owned_target(unresolved, "README.md")
+            self.assertEqual(target.resolve(), (root / "README.md").resolve())
+            # Traversal outside workspace MUST still raise ValueError
+            with self.assertRaises(ValueError):
+                gqg_docs._owned_target(root, "../escape.md")
+            with self.assertRaises(ValueError):
+                gqg_docs._owned_target(root, str((root / "README.md").resolve()))
+
+    def test_d09_d12_heading_fragment_rename_and_css_import_repair(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_git_repo(root)
+            (root / "README.md").write_text("# Frag & Asset\n", encoding="utf-8")
+            (root / "docs" / "css").mkdir(parents=True)
+            (root / "docs" / "css" / "tokens.css").write_text(":root { --c: #fff; }\n", encoding="utf-8")
+            (root / "docs" / "css" / "main.css").write_text("@import 'tokens.css';\n", encoding="utf-8")
+            (root / "docs" / "guide.html").write_text(
+                '<!DOCTYPE html><html lang="en" dir="ltr"><head><title>G</title><link rel="stylesheet" href="css/main.css"></head>'
+                '<body><h2 id="export-gpkg">Export</h2></body></html>\n',
+                encoding="utf-8",
+            )
+            (root / "docs" / "index.html").write_text(
+                '<!DOCTYPE html><html lang="en" dir="ltr"><head><title>H</title><link rel="stylesheet" href="css/main.css"></head>'
+                '<body><a href="guide.html#old-export">Export</a></body></html>\n',
+                encoding="utf-8",
+            )
+            (root / ".gqg.json").write_text(
+                json.dumps({"docs": {"facts": {"replacements": {"#old-export": "#export-gpkg"}}}}),
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "."], cwd=str(root), check=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=str(root), capture_output=True, check=True)
+
+            # Rename shared CSS token file imported by main.css
+            subprocess.run(["git", "mv", "docs/css/tokens.css", "docs/css/theme-tokens.css"], cwd=str(root), check=True)
+
+            # Before sync: broken fragment + missing CSS import
+            v_before = gqg_docs.verify_docs(root)
+            self.assertFalse(v_before["ok"])
+            self.assertGreaterEqual(v_before["broken_fragments_count"], 1)
+            self.assertGreaterEqual(v_before["missing_assets_count"], 1)
+
+            # Sync repairs both the renamed CSS import and the updated #fragment reference
+            s_res = gqg_docs.sync_docs(root)
+            self.assertTrue(s_res["verification"]["ok"], f"Errors: {s_res['verification']['errors']}")
+            self.assertIn("theme-tokens.css", (root / "docs" / "css" / "main.css").read_text(encoding="utf-8"))
+            self.assertIn("#export-gpkg", (root / "docs" / "index.html").read_text(encoding="utf-8"))
+            # Second sync is strictly idempotent
+            s_res2 = gqg_docs.sync_docs(root)
+            self.assertFalse(s_res2["changed"])
+
 
 if __name__ == "__main__":
     unittest.main()

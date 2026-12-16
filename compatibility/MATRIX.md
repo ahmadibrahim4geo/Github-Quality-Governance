@@ -12,7 +12,7 @@ Generated from `compatibility/registry.json` (Version `1.1.0`, Updated `2026-12-
 | GQG Node.js ESM Skill Loader (Custom JS/TS Agents) | Framework | Zero-dependency ESM loader (integrations/js/gqg-skill-loader.mjs) | No | Y/Y/Y/Y | **Adapter — Verified** |
 | GQG MCP Stdio Server (integrations/mcp/gqg_mcp_server.py) | MCP | Zero-dependency Python stdio MCP server exposing read-only and guarded sync tools/resources | No | Y/Y/Y/Y | **Adapter — Verified** |
 | Third-Party Frameworks & MCP Hosts (LangChain, LangGraph, CrewAI, AutoGen, PydanticAI, Agno, LlamaIndex, Haystack, External MCP Hosts) | Framework | Python/ESM loader patterns + MCP stdio server (integrations/mcp/gqg_mcp_server.py) | No | Y/Y/Y/Y | **Documented but Untested** |
-| OpenAI Codex (CLI / IDE / Cloud) | OpenAI | Native Agent Skills (.agents/skills/github-quality-governance/) + AGENTS.md | Yes | Y/Y/Y/Y | **Documented but Untested** |
+| OpenAI Codex (CLI / IDE / Cloud) | OpenAI | Native Agent Skills (.agents/skills/github-quality-governance/) + AGENTS.md | Yes | Y/Y/Y/Y | **Native — Verified** |
 | ChatGPT / OpenAI Agents SDK / OpenAI API Agents | OpenAI | Layer 5 Prompt-Based Fallback (ChatGPT) or Python loader + tool bindings (Agents SDK) | No | N/N/N/N | **Prompt-Only** |
 | Claude Code | Anthropic | Native Agent Skills (.claude/skills/github-quality-governance/) + CLAUDE.md + slash command adapter | Yes | Y/Y/Y/Y | **Documented but Untested** |
 | Claude Desktop / Claude Agent SDK / Claude API Agents | Anthropic | Native Skills ZIP upload (Claude Desktop) or Python/TS Agent SDK loader | Yes | Y/Y/N/N | **Documented but Untested** |
