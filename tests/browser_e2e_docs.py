@@ -9,6 +9,7 @@ Never treats HTTP 200 alone as sufficient proof.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.server
 import json
 import sys
@@ -43,7 +44,12 @@ def _launch_browser(pw: Any) -> Any:
     raise RuntimeError("No Chromium/Chrome/Edge browser available for Playwright.")
 
 
-def run_browser_e2e(published_url: str | None = None, axe: Path | None = None, check_external: bool = False) -> Dict[str, Any]:
+def run_browser_e2e(
+    published_url: str | None = None,
+    axe: Path | None = None,
+    check_external: bool = False,
+    screenshots_dir: Path | None = None,
+) -> Dict[str, Any]:
     class _Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, directory=str(DOCS_DIR), **kwargs)
@@ -69,6 +75,7 @@ def run_browser_e2e(published_url: str | None = None, axe: Path | None = None, c
         "overflow_violations": [],
         "accessibility_violations": [],
         "axe_checked_pages": 0,
+        "screenshots": [],
         "external_results": {},
     }
 
@@ -120,9 +127,12 @@ def run_browser_e2e(published_url: str | None = None, axe: Path | None = None, c
                 page.goto(f"{base}/index.html", wait_until="networkidle")
                 assert page.get_attribute("html", "lang") == "en"
 
-                # Toggle back to Arabic and test copy command button
+                # Toggle back to Arabic and verify dynamic language-synced guide link + copy button
                 page.click("#lang-toggle")
                 assert page.get_attribute("html", "lang") == "ar"
+                synced_link = page.locator("[data-href-ar][data-href-en]").first
+                if synced_link.count() > 0:
+                    assert synced_link.get_attribute("href") == synced_link.get_attribute("data-href-ar")
                 copy_btn = page.locator("[data-copy-target='quickstart-code']")
                 copy_btn.click()
                 page.wait_for_timeout(150)
@@ -153,6 +163,18 @@ def run_browser_e2e(published_url: str | None = None, axe: Path | None = None, c
                         overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2")
                         if overflow:
                             results["overflow_violations"].append({"page": rel, "viewport": vp["name"]})
+                        if screenshots_dir and rel == "index.html" and vp["name"] in {"desktop", "mobile"}:
+                            screenshots_dir.mkdir(parents=True, exist_ok=True)
+                            shot_path = screenshots_dir / f"landing-{vp['name']}.png"
+                            page.screenshot(path=str(shot_path), full_page=True)
+                            shot_bytes = shot_path.read_bytes()
+                            results["screenshots"].append({
+                                "page": rel,
+                                "viewport": vp["name"],
+                                "path": str(shot_path),
+                                "bytes": len(shot_bytes),
+                                "sha256": hashlib.sha256(shot_bytes).hexdigest(),
+                            })
 
                         # Direction & code isolation on desktop pass
                         if vp["name"] == "desktop":
@@ -268,7 +290,8 @@ if __name__ == "__main__":
     parser.add_argument("--base-url", help="Check a deployed copy of the candidate showcase.")
     parser.add_argument("--axe", type=Path, help="Path to the installed axe-core axe.min.js.")
     parser.add_argument("--external", action="store_true", help="Verify external navigation links live.")
+    parser.add_argument("--screenshots-dir", type=Path, help="Optional directory to capture desktop/mobile PNG screenshots.")
     args = parser.parse_args()
-    res = run_browser_e2e(args.base_url, args.axe, args.external)
+    res = run_browser_e2e(args.base_url, args.axe, args.external, args.screenshots_dir)
     print(json.dumps(res, indent=2, ensure_ascii=False))
     sys.exit(0 if res["ok"] else 1)

@@ -1,0 +1,15 @@
+{
+  "name": "github-quality-governance",
+  "version": "1.2.0",
+  "description": "Universal 12-gate CI/CD, automatic documentation synchronization, security, and release verification extension.",
+  "contextFileName": "AGENTS.md",
+  "skills": ".",
+  "mcpServers": {
+    "github-quality-governance": {
+      "command": "python",
+      "args": [
+        "integrations/mcp/gqg_mcp_server.py"
+      ]
+    }
+  }
+}

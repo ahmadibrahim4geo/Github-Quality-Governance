@@ -14,7 +14,7 @@
         <span class="badge">MCP · Preflight · Self-Check</span>
         <div class="nav-links">
           <a href="index.html">Guides</a>
-          <a href="../ar/guides/mcp-and-ci.html">العربية</a>
+          <a href="../ar/guides/mcp-and-ci.html" data-set-lang="ar">العربية</a>
         </div>
       </div>
       <div class="breadcrumb"><a href="../index.html">Home</a> / <a href="index.html">Guides</a> / MCP &amp; CI</div>
@@ -28,12 +28,15 @@
       <h2>Staged &amp; Outgoing Commit Preflight</h2>
       <pre dir="ltr"><code>python scripts/gqg.py preflight --repo . --staged</code>
 <code>python scripts/gqg.py preflight --repo . --commit HEAD</code>
-<code>python scripts/gqg.py self-check --repo .</code></pre>
+<code>python scripts/gqg.py self-check --repo .</code>
+<code>python scripts/gqg.py mode-check --mode "GQG Audit" --action read</code>
+<code>python scripts/gqg.py license-audit --repo .</code>
+<code>python scripts/gqg.py benchmark-accuracy --repo .</code></pre>
     </section>
 
     <section class="doc-section" id="mcp">
-      <h2>Stdio MCP Server</h2>
-      <p>Start the JSON-RPC 2.0 stdio server with read-only tools and guarded <code>gqg_docs_sync</code> (requires explicit <code>confirm=true</code>):</p>
+      <h2>Stdio MCP Server &amp; Cross-Host Manifests</h2>
+      <p>Start the JSON-RPC 2.0 stdio server with MCP <code>readOnlyHint</code> annotations and guarded <code>gqg_docs_sync</code> (requires explicit <code>confirm=true</code>). Official host manifests (<code>.mcp.json</code>, <code>agents/openai.yaml</code>, <code>.claude-plugin/plugin.json</code>, <code>.cursor-plugin/plugin.json</code>, <code>gemini-extension.json</code>, and <code>adapters/opencode/opencode.json</code>) stay synchronized via <code>sync-adapters</code>:</p>
       <pre dir="ltr"><code>python integrations/mcp/gqg_mcp_server.py</code></pre>
     </section>
   </main>

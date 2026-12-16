@@ -4,6 +4,17 @@ All notable changes to **GitHub Quality Governance (GQG)** are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- **Cross-Host Packaging & Marketplace Manifests:** Added official, single-source-of-truth synchronized manifests for OpenAI Codex (`agents/openai.yaml`, `assets/gqg-icon.svg`), Claude Code (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`), Cursor (`.cursor-plugin/plugin.json`), Gemini CLI (`gemini-extension.json`), root declarative MCP config (`.mcp.json`), Windsurf YAML `trigger: model_decision` frontmatter (`adapters/windsurf/gqg.md`), GitHub Copilot path-scoped instructions (`adapters/github-copilot/gqg.instructions.md`) and custom agent (`adapters/github-copilot/gqg.agent.md`), OpenCode 2.4.5 `mcp.servers` schema (`adapters/opencode/opencode.json`), Qwen Code (`adapters/qwen/QWEN.md`), Kimi CLI (`adapters/kimi/plugin.json`), and installer platform aliases (`qwen`, `kimi`, `devin`, `deepseek`).
+- **Docs Redirects, Loop Detection, Sitemap, Search Index & Cache-Busting (`scripts/gqg_docs.py`):** Added deterministic `sitemap.xml` and `search-index.json` regeneration, optional HTML redirect stub generation on moved pages, redirect-loop and broken-redirect detection, and stale `?v=<hash>` asset cache-busting detection.
+- **Dependency License, SBOM & Build Provenance Auditing (`scripts/gqg_profiles.py`, `.github/workflows/release.yml`):** Added `license-audit` CLI command inspecting `LICENSE`, `package-lock.json`, CycloneDX/SPDX SBOMs, and pinned `actions/attest-build-provenance` workflows; upgraded `release.yml` with pinned `actions/attest-build-provenance@v4.2.2` and Node 24 `actions/upload-artifact@v7.0.2`.
+- **Deep Domain Validators (`scripts/gqg_profiles.py`):** Added GeoJSON WGS84 coordinate bounds & polygon ring closure checks, ASCII Grid (`.asc`) raster cell validation, TIFF/GeoTIFF IFD georeferencing tag validation, scientific numerical tolerance & unit verification (`scientific-spec.json`), and Desktop/Mobile package manifest validation (`Package.appxmanifest`, `AndroidManifest.xml`, `tauri.conf.json`).
+- **Formal 14-Mode Contracts (`modes/contracts.json`, `schemas/gqg-modes.schema.json`, `scripts/gqg.py mode-check`):** Enforces per-mode mutation boundaries, allowed tools, auto-docs policy, and rejection cases programmatically; added MCP standard `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) and `gqg://modes/contracts` resource to `integrations/mcp/gqg_mcp_server.py`.
+- **Evaluator Accuracy Benchmark, Fingerprinted Evidence Cache & Resumable Execution Log (`scripts/gqg_self_verifier.py`):** Added `benchmark-accuracy` CLI command measuring precision, recall, TP/TN/FP/FN on a labeled positive+negative corpus, `.gqg/evidence-cache.json` input-fingerprinted cache reuse/invalidation with duration and project-size metrics, and `.gqg/execution-log.json` resumable step tracking with secret redaction.
+- **Cross-Subpage Language Persistence & Visual Screenshot Capture (`docs/assets/site.js`, `tests/browser_e2e_docs.py`):** Synchronized guide links on `docs/index.html` and subpage language switchers with `localStorage`, and added `--screenshots-dir` desktop/mobile PNG capture with SHA-256 verification.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

@@ -1,0 +1,132 @@
+{
+  "version": "1.2.0",
+  "description": "Formal machine-enforced contracts for all 14 GitHub Quality Governance (GQG) operating modes.",
+  "modes": [
+    {
+      "id": "GQG Audit",
+      "category": "read_only",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_only",
+      "allowed_tools": ["read", "discover", "gates", "docs_plan", "docs_verify", "security_audit", "github_read"],
+      "required_outputs": ["skill_banner", "commit_sha", "gate_statuses", "evidence_list"],
+      "rejection_cases": ["requested_file_write_in_audit_mode", "unverified_pass_claim"]
+    },
+    {
+      "id": "GQG Setup",
+      "category": "mutating",
+      "allow_mutation": true,
+      "auto_docs_sync": "sync_and_verify",
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "hooks_install", "ci_config"],
+      "required_outputs": ["skill_banner", "created_or_updated_files", "docs_sync_report", "local_verification"],
+      "rejection_cases": ["missing_user_authorization", "skip_docs_sync_after_mutation"]
+    },
+    {
+      "id": "GQG Improve",
+      "category": "mutating",
+      "allow_mutation": true,
+      "auto_docs_sync": "sync_and_verify",
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "test_runner", "coverage"],
+      "required_outputs": ["skill_banner", "baseline_vs_after", "docs_sync_report", "test_evidence"],
+      "rejection_cases": ["weakened_test_or_gate", "stale_docs_left_unsynced"]
+    },
+    {
+      "id": "GQG Repair",
+      "category": "mutating",
+      "allow_mutation": true,
+      "auto_docs_sync": "sync_and_verify",
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "test_runner", "github_read"],
+      "required_outputs": ["skill_banner", "root_cause", "regression_test", "docs_sync_report", "reverification"],
+      "rejection_cases": ["suppressed_failure_without_fix", "missing_regression_test"]
+    },
+    {
+      "id": "GQG Preflight",
+      "category": "gate_check",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_strict_fail_on_drift",
+      "allowed_tools": ["read", "discover", "gates", "docs_verify", "preflight", "self_check"],
+      "required_outputs": ["skill_banner", "outgoing_ref_sha", "staged_doc_parity", "preflight_verdict"],
+      "rejection_cases": ["unstaged_required_docs", "stale_cached_evidence", "dirty_unverified_ref"]
+    },
+    {
+      "id": "GQG Review",
+      "category": "read_only",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_only",
+      "allowed_tools": ["read", "diff", "discover", "gates", "docs_verify", "security_audit"],
+      "required_outputs": ["skill_banner", "diff_findings", "docs_impact_summary", "risk_verdict"],
+      "rejection_cases": ["unauthorized_mutation_during_review"]
+    },
+    {
+      "id": "GQG Security",
+      "category": "conditional_mutating",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_or_sync_on_authorized_fix",
+      "allowed_tools": ["read", "discover", "security_audit", "license_audit", "dependency_audit", "docs_verify"],
+      "required_outputs": ["skill_banner", "redacted_findings", "scanner_status", "remediation_plan"],
+      "rejection_cases": ["unredacted_secret_in_output", "missing_scanner_collapsed_to_pass"]
+    },
+    {
+      "id": "GQG CI",
+      "category": "conditional_mutating",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_or_sync_on_authorized_fix",
+      "allowed_tools": ["read", "discover", "workflow_audit", "github_read", "docs_verify"],
+      "required_outputs": ["skill_banner", "workflow_findings", "remote_run_sha_binding", "ci_verdict"],
+      "rejection_cases": ["continue_on_error_on_required_check", "stale_commit_ci_treated_as_current"]
+    },
+    {
+      "id": "GQG CD",
+      "category": "conditional_mutating",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_or_sync_on_authorized_fix",
+      "allowed_tools": ["read", "discover", "workflow_audit", "github_read", "docs_verify", "preview"],
+      "required_outputs": ["skill_banner", "deployment_readiness", "pages_or_target_verification"],
+      "rejection_cases": ["http_200_alone_claimed_as_full_ui_pass", "unverified_deployment_claimed_live"]
+    },
+    {
+      "id": "GQG Release",
+      "category": "gate_check",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_strict_fail_on_drift",
+      "allowed_tools": ["read", "discover", "gates", "build_dist", "docs_verify", "github_read", "release_verify"],
+      "required_outputs": ["skill_banner", "tag_version_parity", "sha256_checksums", "g11_g12_verdict"],
+      "rejection_cases": ["missing_release_authorization", "tag_version_mismatch", "missing_or_mismatched_asset_sha"]
+    },
+    {
+      "id": "GQG Monitor",
+      "category": "read_only",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_only",
+      "allowed_tools": ["read", "github_read"],
+      "required_outputs": ["skill_banner", "branch_pr_run_status", "triage_summary"],
+      "rejection_cases": ["queued_or_failed_check_reported_as_pass", "mutation_in_monitor_mode"]
+    },
+    {
+      "id": "GQG Report",
+      "category": "read_only",
+      "allow_mutation": false,
+      "auto_docs_sync": "verify_only",
+      "allowed_tools": ["read", "discover", "gates", "docs_verify", "benchmark_accuracy", "execution_log"],
+      "required_outputs": ["skill_banner", "commit_bound_json_or_markdown", "redacted_evidence"],
+      "rejection_cases": ["unproven_100_percent_claim", "unredacted_secret"]
+    },
+    {
+      "id": "GQG Full",
+      "category": "mutating",
+      "allow_mutation": true,
+      "auto_docs_sync": "sync_and_verify",
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "build_dist", "preflight", "self_check", "github_read"],
+      "required_outputs": ["skill_banner", "phased_gate_results", "docs_sync_report", "final_evidence_report"],
+      "rejection_cases": ["skipped_mandatory_gate", "stale_docs", "unverified_dist"]
+    },
+    {
+      "id": "GQG Help",
+      "category": "read_only",
+      "allow_mutation": false,
+      "auto_docs_sync": "none",
+      "allowed_tools": ["read"],
+      "required_outputs": ["skill_banner", "mode_and_usage_guidance"],
+      "rejection_cases": ["mutation_in_help_mode"]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "github-quality-governance": {
+      "command": "python",
+      "args": [
+        "integrations/mcp/gqg_mcp_server.py"
+      ]
+    }
+  }
+}

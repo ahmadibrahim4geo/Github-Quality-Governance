@@ -1,0 +1,125 @@
+{
+  "pages": [
+    {
+      "path": "ar/guides/docs-governance.html",
+      "title": "GQG — حوكمة التوثيق وخريطة الصفحات التلقائية",
+      "language": "ar",
+      "dir": "rtl",
+      "headings": [
+        "حوكمة التوثيق وخريطة الصفحات التلقائية",
+        "أوامر سطر الأوامر",
+        "حماية مدخل تطبيق الويب",
+        "التتبع متعدد المستويات وتطابق اللغات",
+        "التحقق من النسخة المرشحة وسجل التغييرات"
+      ]
+    },
+    {
+      "path": "ar/guides/gates-and-modes.html",
+      "title": "GQG — بوابات الجودة الـ 12 وأوضاع التشغيل الـ 14",
+      "language": "ar",
+      "dir": "rtl",
+      "headings": [
+        "بوابات الجودة الـ 12 وأوضاع التشغيل الـ 14",
+        "بوابات الجودة الاثنتا عشرة",
+        "تشغيل البوابات محليًا"
+      ]
+    },
+    {
+      "path": "ar/guides/index.html",
+      "title": "أدلة GQG — الفهرس العربي",
+      "language": "ar",
+      "dir": "rtl",
+      "headings": [
+        "الأدلة الفنية لمهارة GQG",
+        "1. حوكمة التوثيق وخريطة الصفحات",
+        "2. بوابات الجودة وأوضاع التشغيل",
+        "3. خادم MCP وPreflight والفحص الذاتي"
+      ]
+    },
+    {
+      "path": "ar/guides/mcp-and-ci.html",
+      "title": "GQG — خادم MCP وPreflight والفحص الذاتي",
+      "language": "ar",
+      "dir": "rtl",
+      "headings": [
+        "خادم MCP وPreflight والتحقق الذاتي المستقل",
+        "فحص الفهرس والالتزامات الصادرة",
+        "خادم Stdio MCP وحزم المضيفين الرسمية"
+      ]
+    },
+    {
+      "path": "ar/index.html",
+      "title": "GQG — البوابة العربية للتوثيق",
+      "language": "ar",
+      "dir": "rtl",
+      "headings": [
+        "حوكمة جودة المشاريع على جيت هاب (GQG)",
+        "حوكمة التوثيق والمواقع تلقائيًا",
+        "البوابات الـ 12 والأوضاع الـ 14",
+        "خادم MCP وفحص ما قبل الرفع"
+      ]
+    },
+    {
+      "path": "guides/docs-governance.html",
+      "title": "GQG — Automatic Documentation & Graph Governance",
+      "language": "en",
+      "dir": "ltr",
+      "headings": [
+        "Automatic Documentation &amp; Graph Governance",
+        "CLI Commands",
+        "Web Application Entrypoint Protection",
+        "Multi-Level Graph &amp; Multilingual Parity",
+        "Candidate Verification and Change History"
+      ]
+    },
+    {
+      "path": "guides/gates-and-modes.html",
+      "title": "GQG — 12 Quality Gates & 14 Operating Modes",
+      "language": "en",
+      "dir": "ltr",
+      "headings": [
+        "12 Quality Gates &amp; 14 Operating Modes",
+        "Twelve Quality Gates",
+        "Evaluating Gates Locally"
+      ]
+    },
+    {
+      "path": "guides/index.html",
+      "title": "GQG Guides — Technical Documentation Hub",
+      "language": "en",
+      "dir": "ltr",
+      "headings": [
+        "GQG Technical Guides",
+        "1. Automatic Documentation &amp; Graph Governance",
+        "2. Quality Gates &amp; Operating Modes",
+        "3. MCP Server, Preflight &amp; Self-Check"
+      ]
+    },
+    {
+      "path": "guides/mcp-and-ci.html",
+      "title": "GQG — MCP Server, Preflight & Self-Check",
+      "language": "en",
+      "dir": "ltr",
+      "headings": [
+        "MCP Server, Preflight &amp; Independent Self-Check",
+        "Staged &amp; Outgoing Commit Preflight",
+        "Stdio MCP Server &amp; Cross-Host Manifests"
+      ]
+    },
+    {
+      "path": "index.html",
+      "title": "GQG — حوكمة جودة المشاريع على جيت هاب",
+      "language": "ar",
+      "dir": "rtl",
+      "headings": [
+        "حوكمة جودة المشاريع على جيت هاب (GQG)",
+        "حوكمة التوثيق والمواقع تلقائيًا (G08)",
+        "12 بوابة جودة و14 وضع تشغيل",
+        "الحوكمة الذاتية وخادم MCP",
+        "35 ملف تعريف وتوافق من 6 طبقات",
+        "أوضاع التشغيل والجاهزية",
+        "التثبيت السريع والتحقق المحلي"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+interface:
+  display_name: "GitHub Quality Governance (GQG)"
+  short_description: "12-gate CI/CD, docs parity, security, and release governance."
+  icon_small: "./assets/gqg-icon.svg"
+  icon_large: "./assets/gqg-icon.svg"
+  brand_color: "#2563EB"
+  default_prompt: "Use $github-quality-governance to audit repository quality gates, docs parity, and pre-push readiness."
+
+policy:
+  allow_implicit_invocation: true

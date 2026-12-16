@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "github-quality-governance": {
+        "type": "local",
+        "command": [
+          "python",
+          "integrations/mcp/gqg_mcp_server.py"
+        ],
+        "disabled": false
+      }
+    }
+  }
+}

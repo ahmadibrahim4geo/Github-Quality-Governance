@@ -16,6 +16,10 @@
     nodes.forEach(function (el) {
       el.textContent = el.getAttribute("data-" + lang);
     });
+    document.querySelectorAll("[data-href-ar][data-href-en]").forEach(function (link) {
+      const targetHref = link.getAttribute("data-href-" + lang);
+      if (targetHref) link.setAttribute("href", targetHref);
+    });
     try {
       window.localStorage.setItem(STORAGE_KEY, lang);
     } catch (_err) {
@@ -39,6 +43,19 @@
       applyLang(current);
     });
   }
+
+  document.querySelectorAll("[data-set-lang]").forEach(function (langLink) {
+    langLink.addEventListener("click", function () {
+      const chosen = langLink.getAttribute("data-set-lang");
+      if (chosen === "ar" || chosen === "en") {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, chosen);
+        } catch (_err) {
+          /* ignore storage restrictions */
+        }
+      }
+    });
+  });
 
   document.querySelectorAll("[data-copy-target]").forEach(function (copyBtn) {
     let feedbackTimer;

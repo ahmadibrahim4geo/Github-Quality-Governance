@@ -18,10 +18,12 @@ import os
 import re
 import shutil
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
 import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -381,20 +383,23 @@ def _validate_domain_checks(repo_path: Path, profiles: List[str], ignore_dirs: L
         if not (repo_path / "tests").is_dir():
             return "PASS", f"Browser extension manifest_version={mv} validated.", 1, 0
 
-    # GIS / Geospatial GeoJSON fixture integrity check when no Python test suite exists
+    # GIS / Geospatial GeoJSON, ASCII Grid (.asc), and GeoTIFF (.tif/.tiff) integrity checks
     if ("gis" in profiles or "geospatial" in profiles) and not (repo_path / "tests").is_dir():
-        geojsons = [f for f in repo_path.rglob("*.geojson") if not any(p in ignore_set for p in f.parts)]
-        if geojsons:
-            checked = 0
-            for gf in geojsons:
-                try:
-                    data = json.loads(gf.read_text(encoding="utf-8"))
-                    if data.get("type") not in {"FeatureCollection", "Feature", "Point", "Polygon", "LineString", "MultiPolygon"}:
-                        return "FAIL", f"Invalid GeoJSON root type in {gf.name}.", checked, 1
-                    checked += 1
-                except Exception as exc:  # noqa: BLE001
-                    return "FAIL", f"Invalid GeoJSON in {gf.name}: {exc}", checked, 1
-            return "PASS", f"Validated {checked} GeoJSON geospatial fixture(s).", checked, 0
+        gis_res = _validate_gis_fixtures(repo_path, ignore_set)
+        if gis_res is not None:
+            return gis_res
+
+    # Scientific Software numerical tolerance & units verification
+    if ({"scientific-software", "r", "julia"} & set(profiles)) and not (repo_path / "tests").is_dir():
+        sci_res = _validate_scientific_spec(repo_path)
+        if sci_res is not None:
+            return sci_res
+
+    # Desktop & Mobile package manifest validation
+    if ({"desktop", "mobile"} & set(profiles)) and not (repo_path / "tests").is_dir():
+        dm_res = _validate_desktop_mobile_manifests(repo_path, ignore_set)
+        if dm_res is not None:
+            return dm_res
 
     # AI-Model metadata check
     if "ai-model" in profiles and not (repo_path / "tests").is_dir():
@@ -964,4 +969,194 @@ def evaluate_test_gate(
         "blocked": 0,
         "commands": commands,
         "modules": module_results,
+    }
+
+
+def _check_wgs84_coords(coords: Any) -> bool:
+    if isinstance(coords, list) and coords and isinstance(coords[0], (int, float)):
+        lon, lat = float(coords[0]), float(coords[1]) if len(coords) > 1 else 0.0
+        return -180.0 <= lon <= 180.0 and -90.0 <= lat <= 90.0
+    if isinstance(coords, list):
+        return all(_check_wgs84_coords(item) for item in coords)
+    return False
+
+
+def _validate_gis_fixtures(repo_path: Path, ignore_set: set[str]) -> Optional[Tuple[str, str, int, int]]:
+    geojsons = sorted(f for f in repo_path.rglob("*.geojson") if not any(p in ignore_set for p in f.parts))
+    ascs = sorted(f for f in repo_path.rglob("*.asc") if not any(p in ignore_set for p in f.parts))
+    tifs = sorted(f for f in repo_path.rglob("*.tif*") if f.suffix.lower() in {".tif", ".tiff"} and not any(p in ignore_set for p in f.parts))
+    if not (geojsons or ascs or tifs):
+        return None
+    checked = 0
+    for gf in geojsons:
+        try:
+            data = json.loads(gf.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            return "FAIL", f"Invalid GeoJSON in {gf.name}: {exc}", checked, 1
+        if data.get("type") not in {"FeatureCollection", "Feature", "Point", "Polygon", "LineString", "MultiPolygon"}:
+            return "FAIL", f"Invalid GeoJSON root type in {gf.name}.", checked, 1
+        geoms = [f.get("geometry") for f in data.get("features", [])] if data.get("type") == "FeatureCollection" else ([data.get("geometry")] if data.get("type") == "Feature" else [data])
+        for geom in geoms:
+            if not isinstance(geom, dict) or not geom.get("coordinates"):
+                continue
+            if not _check_wgs84_coords(geom["coordinates"]):
+                return "FAIL", f"Out-of-range WGS84 coordinates in {gf.name}.", checked, 1
+            if geom.get("type") == "Polygon":
+                for ring in geom["coordinates"]:
+                    if len(ring) < 4 or ring[0] != ring[-1]:
+                        return "FAIL", f"Unclosed or degenerate Polygon ring in {gf.name}.", checked, 1
+        checked += 1
+    for af in ascs:
+        lines = [ln.strip() for ln in af.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+        headers: Dict[str, float] = {}
+        row_start = 0
+        for idx, ln in enumerate(lines):
+            parts = ln.split()
+            if len(parts) == 2 and parts[0].lower() in {"ncols", "nrows", "xllcorner", "yllcorner", "xllcenter", "yllcenter", "cellsize", "nodata_value"}:
+                headers[parts[0].lower()] = float(parts[1])
+                row_start = idx + 1
+            else:
+                break
+        ncols, nrows, cellsize = int(headers.get("ncols", 0)), int(headers.get("nrows", 0)), headers.get("cellsize", 0.0)
+        if ncols <= 0 or nrows <= 0 or cellsize <= 0:
+            return "FAIL", f"Invalid ASCII Grid header in {af.name}.", checked, 1
+        data_rows = lines[row_start:]
+        if len(data_rows) != nrows or any(len(r.split()) != ncols for r in data_rows):
+            return "FAIL", f"ASCII Grid cell count mismatch in {af.name} (expected {nrows}x{ncols}).", checked, 1
+        checked += 1
+    for tf in tifs:
+        raw = tf.read_bytes()
+        if len(raw) < 16 or raw[:2] not in {b"II", b"MM"}:
+            return "FAIL", f"Invalid TIFF/GeoTIFF header in {tf.name}.", checked, 1
+        endian = "<" if raw[:2] == b"II" else ">"
+        magic = struct.unpack(endian + "H", raw[2:4])[0]
+        if magic not in {42, 43}:
+            return "FAIL", f"Invalid TIFF magic number in {tf.name}.", checked, 1
+        if magic == 42:
+            ifd_off = struct.unpack(endian + "I", raw[4:8])[0]
+            if ifd_off + 2 > len(raw):
+                return "FAIL", f"Truncated TIFF IFD in {tf.name}.", checked, 1
+            count = struct.unpack(endian + "H", raw[ifd_off : ifd_off + 2])[0]
+            tags = {struct.unpack(endian + "H", raw[ifd_off + 2 + i * 12 : ifd_off + 4 + i * 12])[0] for i in range(count) if ifd_off + 2 + (i + 1) * 12 <= len(raw)}
+            if not (tags & {33550, 33922, 34735}):
+                return "FAIL", f"TIFF {tf.name} is missing GeoTIFF georeferencing tags (33550/33922/34735).", checked, 1
+        checked += 1
+    return "PASS", f"Validated {checked} geospatial fixture(s) (GeoJSON/ASCII Grid/GeoTIFF).", checked, 0
+
+
+def _validate_scientific_spec(repo_path: Path) -> Optional[Tuple[str, str, int, int]]:
+    spec_path = next((repo_path / name for name in ("scientific-spec.json", "reference_results.json") if (repo_path / name).is_file()), None)
+    if not spec_path:
+        return None
+    try:
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return "FAIL", f"Invalid scientific spec {spec_path.name}: {exc}", 0, 1
+    samples = spec.get("samples", [])
+    if not samples:
+        return "FAIL", f"Scientific spec {spec_path.name} defines no reference samples.", 0, 1
+    checked = 0
+    for s in samples:
+        if s.get("expected_unit") != s.get("observed_unit"):
+            return "FAIL", f"Unit mismatch in sample {s.get('name', checked)}: {s.get('observed_unit')} != {s.get('expected_unit')}.", checked, 1
+        exp, obs = float(s["expected"]), float(s["observed"])
+        atol = float(s.get("atol", 1e-6))
+        rtol = float(s.get("rtol", 1e-4))
+        if abs(obs - exp) > atol + rtol * abs(exp):
+            return "FAIL", f"Numerical tolerance exceeded in sample {s.get('name', checked)}: |{obs} - {exp}| > {atol + rtol * abs(exp)}.", checked, 1
+        checked += 1
+    return "PASS", f"Validated {checked} scientific numerical sample(s) within declared units and tolerances.", checked, 0
+
+
+def _validate_desktop_mobile_manifests(repo_path: Path, ignore_set: set[str]) -> Optional[Tuple[str, str, int, int]]:
+    checked = 0
+    for appx in sorted(f for f in repo_path.rglob("Package.appxmanifest") if not any(p in ignore_set for p in f.parts)):
+        try:
+            root = ET.fromstring(appx.read_text(encoding="utf-8"))
+        except ET.ParseError as exc:
+            return "FAIL", f"Malformed MSIX manifest {appx.name}: {exc}", checked, 1
+        if not any(el.tag.endswith("Identity") and el.attrib.get("Name") for el in root.iter()):
+            return "FAIL", f"MSIX manifest {appx.name} missing Identity Name.", checked, 1
+        checked += 1
+    for am in sorted(f for f in repo_path.rglob("AndroidManifest.xml") if not any(p in ignore_set for p in f.parts)):
+        try:
+            root = ET.fromstring(am.read_text(encoding="utf-8"))
+        except ET.ParseError as exc:
+            return "FAIL", f"Malformed AndroidManifest.xml: {exc}", checked, 1
+        if not root.attrib.get("package") and not any(el.tag.endswith("application") for el in root.iter()):
+            return "FAIL", "AndroidManifest.xml missing package or application node.", checked, 1
+        checked += 1
+    for tc in sorted(f for f in repo_path.rglob("tauri.conf.json") if not any(p in ignore_set for p in f.parts)):
+        try:
+            data = json.loads(tc.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            return "FAIL", f"Invalid tauri.conf.json: {exc}", checked, 1
+        if not (data.get("identifier") or (data.get("tauri") or {}).get("bundle", {}).get("identifier")):
+            return "FAIL", "tauri.conf.json missing bundle identifier.", checked, 1
+        checked += 1
+    if checked:
+        return "PASS", f"Validated {checked} desktop/mobile package manifest(s).", checked, 0
+    return None
+
+
+def audit_licenses_and_provenance(repo_path: Path) -> Dict[str, Any]:
+    """Audit project & dependency licenses, SBOM files, and pinned build provenance attestations."""
+    repo_path = repo_path.resolve()
+    project_license = "UNKNOWN"
+    lic_file = repo_path / "LICENSE"
+    if lic_file.is_file():
+        txt = lic_file.read_text(encoding="utf-8", errors="replace")
+        for needle, spdx in (("MIT License", "MIT"), ("Apache License", "Apache-2.0"), ("GNU GENERAL PUBLIC LICENSE", "GPL"), ("BSD 3-Clause", "BSD-3-Clause")):
+            if needle in txt:
+                project_license = spdx
+                break
+    dep_licenses: Dict[str, str] = {}
+    warnings: List[str] = []
+    lock = repo_path / "package-lock.json"
+    if lock.is_file():
+        try:
+            ldata = json.loads(lock.read_text(encoding="utf-8"))
+            for pkg_path, meta in (ldata.get("packages") or {}).items():
+                if not pkg_path or not isinstance(meta, dict):
+                    continue
+                lic = str(meta.get("license") or "UNKNOWN")
+                dep_licenses[pkg_path] = lic
+                if lic.upper().startswith(("GPL", "AGPL")):
+                    warnings.append(f"Strong copyleft dependency license in {pkg_path}: {lic}")
+                elif lic == "UNKNOWN":
+                    warnings.append(f"Unknown dependency license in {pkg_path}")
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"Could not parse package-lock.json licenses: {exc}")
+    sbom_files = [f.relative_to(repo_path).as_posix() for f in sorted(repo_path.glob("*")) if f.is_file() and (f.name in {"sbom.json", "bom.json"} or f.name.endswith(".spdx.json"))]
+    for sf in sbom_files:
+        try:
+            sdata = json.loads((repo_path / sf).read_text(encoding="utf-8"))
+            for comp in sdata.get("components", sdata.get("packages", [])):
+                name = str(comp.get("name", "component"))
+                lic = str(comp.get("licenseConcluded") or (comp.get("licenses") or [{}])[0].get("license", {}).get("id", "UNKNOWN"))
+                dep_licenses[name] = lic
+                if lic.upper().startswith(("GPL", "AGPL")):
+                    warnings.append(f"Copyleft license in SBOM {sf} for {name}: {lic}")
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"Invalid SBOM file {sf}: {exc}")
+    attestation_workflows: List[str] = []
+    wf_dir = repo_path / ".github" / "workflows"
+    if wf_dir.is_dir():
+        for wf in sorted(wf_dir.glob("*.yml")):
+            wtxt = wf.read_text(encoding="utf-8", errors="replace")
+            if re.search(r"actions/attest-build-provenance@[0-9a-f]{40}", wtxt) and "attestations: write" in wtxt and "id-token: write" in wtxt:
+                attestation_workflows.append(wf.relative_to(repo_path).as_posix())
+    checksums_present = (repo_path / "dist" / "SHA256SUMS").is_file() and (repo_path / "dist" / "manifest.json").is_file()
+    status = "WARNING" if warnings else ("PASS" if project_license != "UNKNOWN" else "WARNING")
+    return {
+        "status": status,
+        "project_license": project_license,
+        "dependency_licenses": dep_licenses,
+        "sbom_files": sbom_files,
+        "provenance": {
+            "pinned_attestation_workflows": attestation_workflows,
+            "dist_checksums_present": checksums_present,
+            "attested_release_pipeline": len(attestation_workflows) > 0,
+        },
+        "warnings": warnings,
     }
