@@ -134,14 +134,15 @@
       "id": "G07",
       "name": "Package and Artifact Integrity",
       "severity": "high",
-      "applicability": "Applicable when producing archives, wheels, npm packages, installers, plugins, or derived adapters.",
+      "applicability": "Applicable when producing archives, wheels, npm packages, executables (.exe), installers, plugins, extensions, editions, or derived adapters.",
       "execution_steps": [
+        "Discover all releaseable plugins, extensions, editions, executables (.exe/.msi/installers), packages, and distribution archives.",
+        "Verify version parity against the latest canonical version, binary/archive headers (PE MZ for .exe, CFBF for .msi, PK for ZIP-based packages), and freshness relative to latest source edits.",
         "Regenerate derived artifacts and distribution packages from single source of truth.",
-        "Verify archive safety (no path traversal, no stray secrets or temp files).",
-        "Verify source-to-package parity, manifest validity, reproducibility, and SHA-256 checksums."
+        "Verify archive safety (no path traversal, no stray secrets or temp files) and SHA-256 checksums."
       ],
-      "pass_criteria": "Packages match canonical source, manifests validate, and SHA-256 digests match cleanly.",
-      "fail_criteria": "Stale packages, missing files, checksum mismatch, or unsafe archive entries.",
+      "pass_criteria": "All discovered plugins, executables, packages, and manifests match canonical version and latest source edits, pass binary integrity checks, and match SHA-256 digests cleanly.",
+      "fail_criteria": "Stale executables/packages built before newer source edits, version mismatch across plugins/installers, corrupt binary/archive headers, missing files, checksum mismatch, or unsafe archive entries.",
       "required_evidence": [
         "dist_manifest",
         "sha256_checksums",
@@ -156,13 +157,13 @@
       "severity": "medium",
       "applicability": "Always applicable.",
       "execution_steps": [
-        "Verify README.md, landing index.html (protecting live web-app entrypoints), and linked multi-level HTML/CSS/JS graph.",
-        "Verify version strings match across VERSION, SKILL.md, manifests, CHANGELOG.md, READMEs, and docs without overwriting historical records.",
-        "Validate relative links, #fragment targets, exact path casing, assets, examples, and cross-language parity across supported languages.",
+        "Verify README.md (and configured translations) against verified project facts.",
+        "When HTML documentation, a static site generator, GitHub Pages, or explicit html_docs=always config exists, verify landing index.html (protecting live web-app entrypoints), linked multi-level HTML/CSS/JS graph, #fragment targets, exact path casing, assets, and cross-language parity; otherwise skip HTML cleanly as NOT APPLICABLE.",
+        "Verify version strings match across VERSION, SKILL.md, manifests, CHANGELOG.md, READMEs, and active docs without overwriting historical records.",
         "Confirm idempotent re-sync produces zero diff and compatibility claims match recorded test evidence."
       ],
-      "pass_criteria": "README, landing page, multi-level HTML graph, translations, facts, versions, links, and assets are accurate and synchronized.",
-      "fail_criteria": "Version drift, missing landing page, broken internal links/fragments/assets, case mismatch, stale subpage/translation content, or fabricated platform support claims.",
+      "pass_criteria": "README, active HTML docs (when present or configured), translations, facts, versions, links, and assets are accurate and synchronized.",
+      "fail_criteria": "Missing README, version drift, missing required landing page (when HTML docs are active), broken internal links/fragments/assets, case mismatch, stale subpage/translation content, or fabricated platform support claims.",
       "required_evidence": [
         "version_parity_check",
         "link_check_result",
@@ -219,11 +220,12 @@
       "applicability": "Applicable when preparing a tagged release, package publication, or deployment.",
       "execution_steps": [
         "Confirm G01-G10 are PASS on the release commit.",
-        "Verify release tag, release notes, CHANGELOG entry, distribution archives, and SHA256SUMS.",
-        "Verify explicit user authorization for release/deployment."
+        "Run smart releaseable target audit across all plugins, editions, executables (.exe/installers), packages, and archives against latest version and source edits.",
+        "Verify release tag, release notes, CHANGELOG entry, distribution archives/executables, and SHA256SUMS.",
+        "Verify explicit user authorization before creating or updating the GitHub Release."
       ],
-      "pass_criteria": "All prerequisite gates pass, release artifacts match tag/commit, and release is authorized.",
-      "fail_criteria": "Unverified artifacts, missing checksums, pending CI, or missing authorization.",
+      "pass_criteria": "All prerequisite gates and releaseable target audits pass, release artifacts match tag/commit, and release creation/update is authorized.",
+      "fail_criteria": "Unverified or stale plugins/executables/artifacts, missing checksums, pending CI, or missing authorization.",
       "required_evidence": [
         "release_tag",
         "release_assets",

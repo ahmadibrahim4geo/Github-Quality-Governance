@@ -28,10 +28,11 @@
       <h2>CLI Commands</h2>
       <div class="code-wrap">
         <pre dir="ltr"><code>python scripts/gqg.py docs plan --repo .</code>
-<code>python scripts/gqg.py docs sync --repo .</code>
+<code>python scripts/gqg.py docs sync --repo . --html-docs if_present</code>
 <code>python scripts/gqg.py docs verify --repo .</code>
 <code>python scripts/gqg.py docs preview --repo . --verify-routes</code></pre>
       </div>
+      <p>By default (<code>if_present</code>), GQG updates and verifies HTML documentation whenever HTML files, a static site generator, GitHub Pages, or explicit config exist, and cleanly skips HTML generation (<code>NOT APPLICABLE</code>) in non-HTML projects while always synchronizing <code>README.md</code>. Pass <code>--html-docs always</code> or <code>--html-docs disabled</code> to override.</p>
     </section>
 
     <section class="doc-section" id="app-protection">

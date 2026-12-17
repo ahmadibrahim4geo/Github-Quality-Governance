@@ -11,7 +11,7 @@
 5. **Review Diffs:** Inspect staged and unstaged diffs (`git status`, `git diff`, `git diff --cached`).
 6. **Execute Local Tests:** Run unit, integration, regression, lint, type, build, and security checks using project-native commands.
 7. **Fix Failures:** Resolve root causes cleanly; never suppress errors.
-8. **Synchronize Derived Assets:** Update packages, manifests, documentation, versions, and checksums when applicable.
+8. **Synchronize Derived Assets:** Update plugins, executables (`.exe`/installers), packages, manifests, `README.md` (and active HTML docs when present/configured), versions, and `SHA256SUMS` when applicable.
 9. **Final Local Verification:** Re-run the full local gate suite on the exact commit/ref state to be pushed.
 10. **Authorize Push:** Permit `git push` only when mandatory local gates (`G01`–`G09`) pass and user authorization is present.
 11. **Remote CI Verification:** Monitor GitHub Actions on the pushed branch/PR commit SHA (`G10`).

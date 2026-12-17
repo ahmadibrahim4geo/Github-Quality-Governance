@@ -25,7 +25,7 @@ class TestDocsGovernance(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "VERSION").write_text("1.0.0\n", encoding="utf-8")
-            config = {"docs": {"languages": ["en", "ar"], "facts": {
+            config = {"docs": {"html_docs": "always", "languages": ["en", "ar"], "facts": {
                 "description": "Map export", "translations": {"ar": {"description": "\u062a\u0635\u062f\u064a\u0631 \u062e\u0631\u064a\u0637\u0629"}},
             }}}
             (root / ".gqg.json").write_text(json.dumps(config), encoding="utf-8")
@@ -54,7 +54,7 @@ class TestDocsGovernance(unittest.TestCase):
             (root / "pyproject.toml").write_text('[project]\nname = "geo-cli"\nversion = "0.2.0"\n', encoding="utf-8")
             (root / "main.py").write_text("print('ok')\n", encoding="utf-8")
 
-            res = gqg_docs.sync_docs(root, skill_root=REPO_ROOT, profiles=["python"])
+            res = gqg_docs.sync_docs(root, skill_root=REPO_ROOT, profiles=["python"], html_docs_mode="always")
             self.assertTrue(res["changed"])
             self.assertTrue((root / "README.md").is_file())
             self.assertTrue((root / "docs" / "index.html").is_file())
@@ -67,7 +67,7 @@ class TestDocsGovernance(unittest.TestCase):
             root = Path(tmp)
             (root / "VERSION").write_text("2.4.0\n", encoding="utf-8")
             (root / "README.md").write_text("# Demo Tool\n\n- **Version:** `1.0.0`\n", encoding="utf-8")
-            res = gqg_docs.sync_docs(root, skill_root=REPO_ROOT)
+            res = gqg_docs.sync_docs(root, skill_root=REPO_ROOT, html_docs_mode="always")
             self.assertIn("2.4.0", (root / "README.md").read_text(encoding="utf-8"))
             self.assertIn("2.4.0", (root / "docs" / "index.html").read_text(encoding="utf-8"))
             self.assertTrue(res["verification"]["ok"])
@@ -95,7 +95,7 @@ class TestDocsGovernance(unittest.TestCase):
                 '<body><div id="map"></div><script>new maplibregl.Map({});</script></body></html>\n'
             )
             (root / "index.html").write_text(app_html, encoding="utf-8")
-            res = gqg_docs.sync_docs(root, skill_root=REPO_ROOT)
+            res = gqg_docs.sync_docs(root, skill_root=REPO_ROOT, html_docs_mode="always")
             self.assertEqual((root / "index.html").read_text(encoding="utf-8"), app_html)
             self.assertTrue((root / "docs" / "index.html").is_file())
             self.assertIn("index.html", res["verification"]["protected_app_entrypoints"])
@@ -371,7 +371,7 @@ class TestDocsGovernance(unittest.TestCase):
             _init_git_repo(root)
             (root / "VERSION").write_text("2.0.0-dev\n", encoding="utf-8")
             (root / ".gqg.json").write_text(
-                json.dumps({"docs": {"published_release": {"tag": "v1.5.0", "url": "https://example.com/releases/v1.5.0"}}}),
+                json.dumps({"docs": {"html_docs": "always", "published_release": {"tag": "v1.5.0", "url": "https://example.com/releases/v1.5.0"}}}),
                 encoding="utf-8",
             )
             # D25: read-only plan does NOT write files
@@ -527,7 +527,7 @@ class TestDocsGovernance(unittest.TestCase):
             installed_gqg = Path(inst["path"]) / "scripts" / "gqg.py"
 
             proc_sync = subprocess.run(
-                [sys.executable, str(installed_gqg), "docs", "sync", "--repo", str(ext_repo)],
+                [sys.executable, str(installed_gqg), "docs", "sync", "--repo", str(ext_repo), "--html-docs", "always"],
                 cwd=str(ext_repo),
                 capture_output=True,
                 text=True,

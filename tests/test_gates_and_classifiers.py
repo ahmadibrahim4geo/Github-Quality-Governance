@@ -131,6 +131,12 @@ class TestGatesAndClassifiers(unittest.TestCase):
             )
             subprocess.run(["git", "add", "."], cwd=str(root), check=True)
             subprocess.run(["git", "commit", "-m", "init"], cwd=str(root), capture_output=True, check=True)
+            # Without HTML docs or html_docs=always, non-HTML repo cleanly skips HTML (G08 PASS)
+            report_no_html = gqg.evaluate_gates(root, REPO_ROOT, mode="GQG Preflight", run_tests=True)
+            g08_no_html = next(g for g in report_no_html["gates"] if g["id"] == "G08")
+            self.assertEqual(g08_no_html["status"], "PASS")
+            # When HTML docs are explicitly required (html_docs=always), missing landing index MUST fail G08
+            (root / ".gqg.json").write_text('{"docs": {"html_docs": "always"}}\n', encoding="utf-8")
             report = gqg.evaluate_gates(root, REPO_ROOT, mode="GQG Preflight", run_tests=True)
             g08 = next(g for g in report["gates"] if g["id"] == "G08")
             self.assertEqual(g08["status"], "FAIL")

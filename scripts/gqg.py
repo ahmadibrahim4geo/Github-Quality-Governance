@@ -35,6 +35,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 import gqg_docs  # noqa: E402
 import gqg_profiles  # noqa: E402
+import gqg_release  # noqa: E402
 
 
 REPO_ROOT_DEFAULT = Path(__file__).resolve().parent.parent
@@ -141,7 +142,7 @@ MODE_CONTRACTS: Dict[str, Dict[str, Any]] = {
     "GQG CI": {"mutating": False, "docs_behavior": "verify_or_sync_on_fix", "scope": "workflow syntax, pinning, permissions", "refusal": "Refuse masking CI failures."},
     "GQG CD": {"mutating": False, "docs_behavior": "verify_or_sync_on_fix", "scope": "deployment readiness and rollback", "refusal": "Refuse unauthorized production deploy."},
     "GQG Preflight": {"mutating": False, "docs_behavior": "fail_on_drift", "scope": "exact outgoing commit/staged index check", "refusal": "Refuse push when local gates or docs fail."},
-    "GQG Release": {"mutating": False, "docs_behavior": "fail_on_drift", "scope": "tag, changelog, dist checksums, auth", "refusal": "Refuse release without G09+G10 PASS and auth."},
+    "GQG Release": {"mutating": False, "docs_behavior": "fail_on_drift", "scope": "plugins, executables (.exe), packages, tag, changelog, dist checksums, authorized release create/update", "refusal": "Refuse release without G09+G10 PASS and explicit authorization."},
 }
 
 
@@ -936,7 +937,8 @@ def desired_adapters(version: str) -> Dict[str, str]:
         "- Philosophy: Validate Locally. Integrate Safely. Deliver Reliably.\n"
         "- Language Policy: English by Design — Multilingual by Interaction.\n"
         "- Local Validation Entry Point: `python scripts/quality-check.py`\n"
-        "- Automatic Documentation Rule: Plan, sync, and verify `README.md`, `index.html`, linked HTML pages, assets, and translations on every mutating task.\n"
+        "- Automatic Documentation Rule: Plan, sync, and verify `README.md` (and `index.html`, linked HTML pages, assets, and translations when HTML docs exist or are configured; skip cleanly otherwise).\n"
+        "- Smart Release & Artifact Governance: Discover and verify plugins, executables (`.exe`/installers), packages, archives, versions, freshness, and SHA-256 checksums before authorized release create/update.\n"
         "- Gates: G01-G12 with strict statuses (PASS, FAIL, BLOCKED, NOT RUN, NOT APPLICABLE, WARNING, PENDING VERIFICATION).\n"
         "- Prohibitions: Never fabricate test results, skip mandatory gates, use `--no-verify`, force-push without permission, or leak secrets.\n"
     )
@@ -1199,6 +1201,12 @@ def _distribution_bytes(path: Path) -> bytes:
     return data
 
 
+def _prune_stale_archives(dist_dir: Path, keep_name: str) -> None:
+    for old_zip in dist_dir.glob("github-quality-governance-*.zip"):
+        if old_zip.name != keep_name:
+            old_zip.unlink()
+
+
 def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
     version = get_gqg_version(skill_root)
     dist_dir = skill_root / "dist"
@@ -1212,6 +1220,7 @@ def build_dist(skill_root: Path, verify: bool = False) -> Dict[str, Any]:
     prefix = "github-quality-governance"
 
     if not verify:
+        _prune_stale_archives(dist_dir, archive_name)
         fixed_dt = (1980, 1, 1, 0, 0, 0)
         entries_meta = []
         with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
@@ -1472,13 +1481,21 @@ def evaluate_gates(
         blocked_checks += 1
 
     g07_status = "NOT APPLICABLE"
-    g07_summary = "No distribution packaging detected."
+    g07_summary = "No releaseable packages, plugins, or executables detected."
     pkg_integrity: Dict[str, Any] = {"applicable": False}
     if is_self:
         dist_res = build_dist(repo_path, verify=True)
-        g07_status = "PASS" if dist_res["ok"] else "FAIL"
-        g07_summary = "Distribution archive, manifest, and SHA256SUMS verified." if dist_res["ok"] else "; ".join(dist_res["errors"])
-        pkg_integrity = {"applicable": True, **dist_res}
+        rel_res = gqg_release.audit_releaseables(repo_path, check_freshness=False)
+        all_g07_errors = list(dist_res.get("errors", [])) + list(rel_res.get("errors", []))
+        g07_status = "PASS" if not all_g07_errors else "FAIL"
+        g07_summary = "Distribution archive, manifest, plugins, editions, and SHA256SUMS verified." if not all_g07_errors else "; ".join(all_g07_errors)
+        pkg_integrity = {"applicable": True, **dist_res, "releaseables": rel_res}
+    else:
+        rel_res = gqg_release.audit_releaseables(repo_path)
+        if rel_res["status"] != "NOT APPLICABLE":
+            g07_status = rel_res["status"]
+            g07_summary = f"Releaseable targets verified ({len(rel_res['targets'])})." if rel_res["ok"] else "; ".join(rel_res["errors"])
+            pkg_integrity = {"applicable": True, "releaseables": rel_res}
 
     docs_res = gqg_docs.verify_docs(repo_path, skill_root=skill_root, profiles=profiles)
     g08_errors: List[str] = []
@@ -1793,9 +1810,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     for dact in ["plan", "sync", "verify", "preview"]:
         dp = docs_sub.add_parser(dact)
         dp.add_argument("--repo", type=Path, default=Path.cwd())
+        if dact in {"plan", "sync", "verify"}:
+            dp.add_argument("--html-docs", choices=["if_present", "always", "disabled"], default=None)
         if dact == "preview":
             dp.add_argument("--port", type=int, default=0)
             dp.add_argument("--verify-routes", action="store_true")
+
+    p_rel = sub.add_parser("release", help="Inspect releaseable plugins/EXEs/packages or publish/update a GitHub Release")
+    rel_sub = p_rel.add_subparsers(dest="release_action", required=True)
+    p_rel_ins = rel_sub.add_parser("inspect", help="Audit all releaseable targets against latest version and edits")
+    p_rel_ins.add_argument("--repo", type=Path, default=Path.cwd())
+    p_rel_ins.add_argument("--version", default=None)
+    p_rel_ins.add_argument("--no-freshness", action="store_true")
+    p_rel_pub = rel_sub.add_parser("publish", help="Plan, create, or update a GitHub Release with verified assets")
+    p_rel_pub.add_argument("--repo", type=Path, default=Path.cwd())
+    p_rel_pub.add_argument("--tag", required=True)
+    p_rel_pub.add_argument("--title", default=None)
+    p_rel_pub.add_argument("--notes-file", type=Path, default=None)
+    p_rel_pub.add_argument("--asset", action="append", type=Path, default=None)
+    p_rel_pub.add_argument("--authorized", action="store_true")
+    p_rel_pub.add_argument("--execute", action="store_true")
+    p_rel_pub.add_argument("--no-verify", action="store_true")
+    p_rel_pub.add_argument("--repository", default=None)
 
     p_pre = sub.add_parser("preflight", help="Verify staged index or exact outgoing commit(s) before push")
     p_pre.add_argument("--repo", type=Path, default=Path.cwd())
@@ -1890,24 +1926,45 @@ def main(argv: Optional[List[str]] = None) -> int:
         disc = discover_project(repo, skill_root)
         profs = disc["detected_profiles"]
         if args.docs_action == "plan":
-            res = gqg_docs.plan_docs_sync(repo, skill_root=skill_root, profiles=profs)
+            res = gqg_docs.plan_docs_sync(repo, skill_root=skill_root, profiles=profs, html_docs_mode=args.html_docs)
             res_out = {k: v for k, v in res.items() if k != "candidate_files"}
             res_out["candidate_paths"] = sorted(res["candidate_files"].keys())
             print(json.dumps(res_out, indent=2))
             return 0
         if args.docs_action == "sync":
-            res = gqg_docs.sync_docs(repo, skill_root=skill_root, profiles=profs)
+            res = gqg_docs.sync_docs(repo, skill_root=skill_root, profiles=profs, html_docs_mode=args.html_docs)
             print(json.dumps(res, indent=2))
             ver = res.get("verification", {})
             return 0 if (not res.get("error") and ver.get("ok", True)) else 1
         if args.docs_action == "verify":
-            res = gqg_docs.verify_docs(repo, skill_root=skill_root, profiles=profs)
+            res = gqg_docs.verify_docs(repo, skill_root=skill_root, profiles=profs, html_docs_mode=args.html_docs)
             print(json.dumps(res, indent=2))
             return 0 if res["ok"] else 1
         if args.docs_action == "preview":
             res = gqg_docs.preview_docs(repo, port=args.port, verify_routes=args.verify_routes)
             print(json.dumps(res, indent=2))
             return 0 if res.get("ok") else 1
+
+    if args.command == "release":
+        repo = args.repo.resolve()
+        if args.release_action == "inspect":
+            res = gqg_release.audit_releaseables(repo, expected_version=args.version, check_freshness=not args.no_freshness)
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        if args.release_action == "publish":
+            res = gqg_release.publish_github_release(
+                repo,
+                args.tag,
+                title=args.title,
+                notes_file=args.notes_file,
+                assets=args.asset,
+                authorized=args.authorized,
+                execute=args.execute,
+                verify_after=not args.no_verify,
+                repository=args.repository,
+            )
+            print(json.dumps(res, indent=2))
+            return 0 if res["status"] in {"PASS", "DRY_RUN_READY"} else 1
 
     if args.command == "preflight":
         res = run_preflight(args.repo.resolve(), skill_root, commits=args.commit, staged_only=args.staged)
