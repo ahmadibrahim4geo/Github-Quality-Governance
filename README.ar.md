@@ -1,12 +1,12 @@
 # حوكمة جودة المشاريع على جيت هاب (GQG)
 
 [![CI](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml)
-[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0)
+[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.3.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **تحقّق محليًا. ادمج بأمان. سلّم بثقة.**
 
-**الإصدار الحالي:** `1.3.0` | **آخر إصدار منشور متحقق منه:** [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
+**الإصدار الحالي:** `1.3.0` | **آخر إصدار منشور متحقق منه:** [v1.3.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.3.0) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
 
 **الروابط:** [بوابة التوثيق](docs/index.html) | [English README](README.md) | [الأدلة العربية](docs/ar/index.html)
 
@@ -56,7 +56,7 @@ python scripts/gqg.py benchmark-accuracy --repo .
 
 # فحص CI وأصول الإصدار بعد نشره
 python scripts/gqg.py github-check --repo . --require-workflow "GQG Self-Governance CI"
-python scripts/gqg.py github-check --repo . --verify-published-release v1.2.0
+python scripts/gqg.py github-check --repo . --verify-published-release v1.3.0
 ```
 
 ## 4. التثبيت في مشروع خارجي
