@@ -1,12 +1,12 @@
 # GitHub Quality Governance (GQG)
 
 [![CI](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/actions/workflows/ci.yml)
-[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0)
+[![Latest Published Release](https://img.shields.io/github/v/release/ahmadibrahim4geo/Github-Quality-Governance)](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.3.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Validate Locally. Integrate Safely. Deliver Reliably.**
 
-**Version:** `1.3.0` | **Latest Published Release:** [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0) | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
+**Version:** `1.3.0` | **Latest Published Release:** [v1.3.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.3.0) | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
 **Documentation:** [Documentation Portal](docs/index.html) | [Arabic README](README.ar.md) | [Guides](docs/guides/index.html)
 
 ---
@@ -132,7 +132,7 @@ python scripts/gqg.py self-check --repo .
 
 # Verify CI and published assets when checking a release
 python scripts/gqg.py github-check --repo . --require-workflow "GQG Self-Governance CI"
-python scripts/gqg.py github-check --repo . --verify-published-release v1.2.0
+python scripts/gqg.py github-check --repo . --verify-published-release v1.3.0
 
 # Audit GitHub Actions workflows and secret hygiene
 python scripts/gqg.py audit --repo /path/to/target-repo
@@ -164,7 +164,7 @@ python scripts/gqg.py classify-failure "AssertionError: expected 200 got 500"
 
 ## 15. Downloads
 
-Verified release archives and checksums are generated in [dist/](dist/) (latest published release: [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0)):
+Verified release archives and checksums are generated in [dist/](dist/) and published under [v1.3.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.3.0):
 - `dist/github-quality-governance-1.3.0.zip`
 - `dist/manifest.json`
 - `dist/SHA256SUMS`

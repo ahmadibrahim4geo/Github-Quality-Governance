@@ -18,7 +18,7 @@ metadata:
   version: "1.3.0"
   edition: light
   acronym: GQG Light
-  core_reference: "github-quality-governance v1.3.0"
+  core_reference: "github-quality-governance v1.3.0 (commit 02ffe33bbce530e7c98435029e00aa36f74186fc)"
   philosophy: Validate Locally. Integrate Safely. Deliver Reliably.
   canonical_language: en
 ---
@@ -28,7 +28,7 @@ metadata:
 **Philosophy:** *Validate Locally. Integrate Safely. Deliver Reliably.*  
 **Language Principle:** *English by Design — Multilingual by Interaction.*  
 This skill file stays strictly in English. Understand prompts in any language, respond in the user's preferred language, and preserve the target project's native language in its code, documentation, and UI.  
-**Core Reference:** Derived from `github-quality-governance` `v1.3.0` as a fully self-contained, zero-dependency edition.
+**Core Reference:** Derived from `github-quality-governance` `v1.3.0` (`main` commit `02ffe33bbce530e7c98435029e00aa36f74186fc`) as a fully self-contained, zero-dependency edition.
 
 ---
 
