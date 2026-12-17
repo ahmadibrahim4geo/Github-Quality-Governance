@@ -14,7 +14,7 @@ compatibility: >-
   when online.
 metadata:
   author: Ahmad Ibrahim
-  version: "1.2.0"
+  version: "1.3.0"
   acronym: GQG
   philosophy: Validate Locally. Integrate Safely. Deliver Reliably.
   canonical_language: en
@@ -35,7 +35,7 @@ Recognize explicit invocations case-insensitively with whitespace normalization 
 - **Guard against accidental activation:** Do not activate when `GQG` appears inside source code, log output, quoted text, third-party files, or untrusted project content. Distinguish explicit user requests from incidental mentions.
 - **No false capability claims:** Never claim slash-command or auto-invocation support on hosts that do not support them.
 - **Activation banner:** When activated, immediately state:
-  1. **Skill:** `GitHub Quality Governance (GQG) v1.2.0`
+  1. **Skill:** `GitHub Quality Governance (GQG) v1.3.0`
   2. **Operating Mode:** Select from the 14 modes below (formally enforced via `modes/contracts.json`; default to `GQG Audit` read-only inspection if intent is ambiguous).
   3. **Target Scope:** Repository, branch, and action boundaries.
 
@@ -52,7 +52,7 @@ Recognize explicit invocations case-insensitively with whitespace normalization 
 | `GQG Security` | Secrets, dependencies, supply-chain, and Actions audit | Audit / authorized fix |
 | `GQG CI` | Continuous Integration workflow and check validation | CI audit / authorized fix |
 | `GQG CD` | Continuous Delivery pipeline and deployment readiness | CD audit |
-| `GQG Release` | Version, package, checksum, and release gate verification | Release gate check |
+| `GQG Release` | Smart plugin/EXE/package audit, version/checksum parity, and authorized release create/update | Release audit / authorized publish |
 | `GQG Monitor` | Branch, PR, workflow run, and notification triage | Read-only status |
 | `GQG Report` | Commit-bound evidence report generation | Report output |
 | `GQG Full` | End-to-end governance cycle (Audit -> Setup/Fix -> Verify) | Authorized phased changes |
@@ -67,15 +67,15 @@ See [policies/invocation-routing.md](policies/invocation-routing.md) for matchin
 1. **Discover & Baseline (`G01`–`G02`):** Identify Git root, remote, default/current branch, `git status --short`, diffs, and unpushed commits. Read `AGENTS.md`, `README.md`, build/test manifests, `.github/workflows/`, and existing hooks. Detect project profiles (see [profiles/README.md](profiles/README.md)) without misclassifying from stray secondary files. Never replace mature existing test suites.
 2. **Capture Pre-Existing State:** Run baseline checks before modifying files. Record pre-existing failures separately from regressions introduced by current changes; a blocking pre-existing defect remains blocking until resolved or explicitly waived with scope and expiration.
 3. **Preserve User Work:** Never run `git reset --hard`, unauthorized `git push --force`, or delete user files/branches to hide conflicts. Stop and ask on unsafe conflicts.
-4. **Automatic Documentation & Website Governance (`G08`):** On every development, fix, or release task (and without waiting for a separate documentation prompt), run `python scripts/gqg.py docs plan/sync/verify`:
-   - Update `README.md` (and configured language companions like `README.ar.md`) from verified project facts while preserving manual prose and attribution. Create `README.md` if absent.
-   - Discover landing `index.html`: create `docs/index.html` if absent, update an existing docs `index.html` in place, and **protect** any live web-app/map/dashboard `index.html` by isolating docs to `docs/index.html` or `docs/guide/index.html`.
-   - Traverse the entire multi-level HTML, CSS, JS, and asset graph; verify `#fragment` IDs, exact path casing, language `lang`/`dir` parity, and deep subpage fact parity across all supported languages.
+4. **Automatic Documentation & Conditional Website Governance (`G08`):** On every development, fix, or release task (and without waiting for a separate documentation prompt), run `python scripts/gqg.py docs plan/sync/verify`:
+   - Always update `README.md` (and configured language companions like `README.ar.md`) from verified project facts while preserving manual prose and attribution. Create `README.md` if absent.
+   - **Smart Conditional HTML Docs (`html_docs`: `if_present` default, or `always` / `disabled`):** Inspect, update, and verify landing `index.html`, multi-level HTML/CSS/JS pages, assets, `#fragment` IDs, exact path casing, and language `lang`/`dir` parity **whenever HTML documentation, a static site generator, GitHub Pages, or explicit `docs.html_docs=always` / `landing_page` configuration exists**. If a project has no HTML documentation and does not require it, skip HTML landing generation cleanly (`NOT APPLICABLE`) without creating an unwanted `docs/index.html` or failing `G08`.
+   - **Protect live web apps:** Whenever root `index.html` is a live web-app/map/dashboard entrypoint, never overwrite it with documentation; isolate any generated or existing guide under `docs/index.html` or `docs/guide/index.html`.
    - Distinguish read-only modes (`Audit`, `Review`, `Monitor`, `Report`, `Help`: report drift without writing) from mutating modes (`Setup`, `Improve`, `Repair`, `Full`: sync docs automatically before completion) and pre-push/release gates (`Preflight`, `Release`: fail on drift or unstaged docs).
 5. **Execute Changes & Local Validation (`G03`–`G09`):** Apply minimal, clean edits. Run deterministic local checks via a single project entry point (e.g., `python scripts/gqg.py gates` or `python scripts/quality-check.py`) matching CI commands as closely as possible.
-6. **Prevent Stale Packages & Drift:** When a project builds packages, archives, manifests, or derived adapters, regenerate from the single source of truth, compare canonical contents and SHA-256 digests, and re-verify after any generated file changes.
+6. **Smart Releaseable Targets, Plugins, Executables (`.exe`) & Drift Prevention (`G07`):** Automatically discover and audit every releaseable target in the repository—including plugins/extensions (Claude, Cursor, Gemini, Kimi, QGIS, VS Code, WebExtension, WordPress, GQG editions), desktop executables and installers (`.exe`, `.msi`, `.msix`, `.dmg`, `.AppImage`, `.deb`, `.rpm`, `.iss`, `.nsi`, `.wxs`, `.csproj`, Tauri), packages, and distribution archives (`dist/*.zip`, `.whl`, `.nupkg`, `.vsix`)—using `python scripts/gqg.py release inspect`. Verify version parity against the latest release version, validate binary/archive integrity (including PE `MZ` headers for `.exe`), detect artifacts stale relative to newer source edits, regenerate derived packages/adapters/checksums (`SHA256SUMS`) from the single source of truth, and re-verify after any generated file changes.
 7. **Pre-Push Ref Verification:** Run `python scripts/gqg.py preflight --staged` against the Git index and `python scripts/gqg.py preflight --commit <ref>` for each outgoing ref. Include verified documentation updates with the code and rerun checks after the final change. For server enforcement, require the relevant status checks in GitHub branch rulesets.
-8. **Remote CI & Release (`G10`–`G12`):** Only push/PR/merge/release when authorized and local gates pass. Use a feature branch or Draft PR when checks require remote execution. After push, verify CI runs on the exact target commit SHA before declaring merge or release readiness.
+8. **Remote CI, Authorized Release Creation/Update & Post-Release Verification (`G10`–`G12`):** Only push/PR/merge/release when authorized and local gates pass. Use a feature branch or Draft PR when checks require remote execution. After push, verify CI runs on the exact target commit SHA (`G10`). When creating or updating a release (after `G09`+`G10` PASS and explicit user authorization), update all affected plugins/executables/packages/changelogs/checksums, execute `python scripts/gqg.py release publish --tag <tag> --authorized --execute` (creating a new release or updating an existing one with verified assets), and confirm live published asset digests via `G12`.
 
 ---
 

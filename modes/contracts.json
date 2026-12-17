@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Formal machine-enforced contracts for all 14 GitHub Quality Governance (GQG) operating modes.",
   "modes": [
     {
@@ -85,12 +85,12 @@
     },
     {
       "id": "GQG Release",
-      "category": "gate_check",
+      "category": "conditional_mutating",
       "allow_mutation": false,
       "auto_docs_sync": "verify_strict_fail_on_drift",
-      "allowed_tools": ["read", "discover", "gates", "build_dist", "docs_verify", "github_read", "release_verify"],
-      "required_outputs": ["skill_banner", "tag_version_parity", "sha256_checksums", "g11_g12_verdict"],
-      "rejection_cases": ["missing_release_authorization", "tag_version_mismatch", "missing_or_mismatched_asset_sha"]
+      "allowed_tools": ["read", "discover", "gates", "release_inspect", "release_publish", "build_dist", "docs_verify", "github_read", "release_verify"],
+      "required_outputs": ["skill_banner", "releaseable_targets_audit", "tag_version_parity", "sha256_checksums", "g11_g12_verdict"],
+      "rejection_cases": ["missing_release_authorization", "tag_version_mismatch", "stale_or_corrupt_executable_or_plugin", "missing_or_mismatched_asset_sha"]
     },
     {
       "id": "GQG Monitor",

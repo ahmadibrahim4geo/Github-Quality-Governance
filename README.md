@@ -6,7 +6,7 @@
 
 **Validate Locally. Integrate Safely. Deliver Reliably.**
 
-**Version:** `1.2.0` | **Latest Published Release:** [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0) | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
+**Version:** `1.3.0` | **Latest Published Release:** [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0) | **Technical Name:** `github-quality-governance` | **License:** [MIT](LICENSE)
 **Documentation:** [Documentation Portal](docs/index.html) | [Arabic README](README.ar.md) | [Guides](docs/guides/index.html)
 
 ---
@@ -29,7 +29,9 @@ GQG does **not** require a central management repository, proprietary SaaS accou
 ## 3. Key Features
 
 - **12 Quality Gates (`G01`–`G12`)** with 7 strict statuses (`PASS`, `FAIL`, `BLOCKED`, `NOT RUN`, `NOT APPLICABLE`, `WARNING`, `PENDING VERIFICATION`)—never converting skipped or blocked checks into `PASS`.
-- **Automatic Documentation & Multi-Page Website Governance (`G08`):** Automatically discovers and synchronizes `README.md`, language companions (`README.ar.md`), landing `docs/index.html` (protecting live web-app `index.html` entrypoints), multi-level HTML/CSS/JS link graphs, `#fragment` targets, exact path casing, redirect loop detection, deterministic `sitemap.xml` / `search-index.json`, cache-busting hashes, and cross-language fact parity (`docs plan`, `docs sync`, `docs verify`, `docs preview`).
+- **Automatic Documentation & Conditional Website Governance (`G08`):** Always synchronizes `README.md` and language companions (`README.ar.md`). When HTML documentation, a static site generator, GitHub Pages, or explicit `docs.html_docs=always` config exists, synchronizes landing `docs/index.html` (protecting live web-app `index.html` entrypoints), multi-level HTML/CSS/JS link graphs, `#fragment` targets, exact path casing, redirect loop detection, deterministic `sitemap.xml` / `search-index.json`, cache-busting hashes, and cross-language fact parity (`docs plan`, `docs sync`, `docs verify`, `docs preview`); cleanly skips HTML generation (`NOT APPLICABLE`) when a project has no HTML and does not require it.
+- **Smart Release, Plugin, Package & Executable (`.exe`) Governance (`G07`, `G11`–`G12`):** Automatically discovers and audits all releaseable targets—plugins/extensions (Claude, Cursor, Gemini, Kimi, QGIS, VS Code, WebExtension, WordPress, GQG editions), desktop executables and installers (`.exe`, `.msi`, `.msix`, `.dmg`, `.AppImage`, `.deb`, `.rpm`, `.iss`, `.nsi`, `.wxs`, `.csproj`, Tauri), packages, and archives—checking version parity, PE/MSI/ZIP binary integrity, freshness against latest edits, `SHA256SUMS`, and authorized GitHub Release creation/update (`release inspect`, `release publish`).
+- **Standalone Light Edition (`editions/gqg-light/SKILL.md`):** Zero-dependency single-file `gqg-light` v1.3.0 edition carrying the same conditional HTML docs and smart release governance rules without helper scripts.
 - **Local-First Pre-Push Validation (`G09`):** Verify staged Git index completeness (`preflight --staged`), exact outgoing commit SHAs in isolated clean exports (`preflight`), unified `scripts/quality-check.py`, and installable `.githooks/pre-commit` + `.githooks/pre-push`.
 - **Independent Self-Governance, Accuracy Benchmark & Evidence Cache:** `self-check` validates GQG with adversarial canary tests, `benchmark-accuracy` measures precision/recall (TP/TN/FP/FN) on a labeled corpus, `.gqg/evidence-cache.json` reuses fingerprinted results only on exact input parity, and `execution-log` tracks resumable steps under `.gqg/execution-log.json`.
 - **Formal 14-Mode Contracts & Cross-Host Packaging:** Machine-enforced `modes/contracts.json` (`mode-check`) plus official manifests for Codex (`agents/openai.yaml`), Claude Code (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`), Cursor (`.cursor-plugin/plugin.json`), Gemini CLI (`gemini-extension.json`), root `.mcp.json`, Windsurf (`trigger: model_decision`), GitHub Copilot (`gqg.instructions.md`, `gqg.agent.md`), OpenCode (`opencode.json`), Qwen Code (`QWEN.md`), and Kimi CLI (`plugin.json`).
@@ -74,7 +76,7 @@ python installers/install.py install --platform claude --scope user
 
 # Offline ZIP install with SHA-256 verification (replace <SHA256> with digest from dist/SHA256SUMS)
 python installers/install.py install --platform agents --scope project --project-root /path/to/repo \
-  --from-zip dist/github-quality-governance-1.1.0.zip --sha256 <SHA256>
+  --from-zip dist/github-quality-governance-1.3.0.zip --sha256 <SHA256>
 
 # Upgrade (creates automatic backup), Rollback, or Uninstall
 python installers/install.py install --platform agents --scope project --project-root /path/to/repo --force
@@ -114,11 +116,15 @@ python scripts/quality-check.py
 python scripts/gqg.py discover --repo /path/to/target-repo
 python scripts/gqg.py gates --repo /path/to/target-repo --mode "GQG Preflight" --run-tests
 
-# Plan, sync, verify, and preview project documentation & HTML graph
+# Plan, sync, verify, and preview project documentation & conditional HTML graph
 python scripts/gqg.py docs plan --repo /path/to/target-repo
-python scripts/gqg.py docs sync --repo /path/to/target-repo
+python scripts/gqg.py docs sync --repo /path/to/target-repo --html-docs if_present
 python scripts/gqg.py docs verify --repo /path/to/target-repo
 python scripts/gqg.py docs preview --repo /path/to/target-repo --verify-routes
+
+# Inspect releaseable plugins, executables (.exe/installers), packages, and dry-run/publish releases
+python scripts/gqg.py release inspect --repo /path/to/target-repo
+python scripts/gqg.py release publish --repo /path/to/target-repo --tag v1.3.0 --authorized
 
 # Run preflight on staged index or outgoing commit(s) and independent self-check
 python scripts/gqg.py preflight --repo . --staged
@@ -126,7 +132,7 @@ python scripts/gqg.py self-check --repo .
 
 # Verify CI and published assets when checking a release
 python scripts/gqg.py github-check --repo . --require-workflow "GQG Self-Governance CI"
-python scripts/gqg.py github-check --repo . --verify-published-release v1.1.0
+python scripts/gqg.py github-check --repo . --verify-published-release v1.2.0
 
 # Audit GitHub Actions workflows and secret hygiene
 python scripts/gqg.py audit --repo /path/to/target-repo
@@ -141,7 +147,7 @@ python scripts/gqg.py classify-failure "AssertionError: expected 200 got 500"
 - **A test command exits successfully without counts:** G04 reports the suite as blocked until its runner produces confirmed test results. Separate stacks in the same directory and nested module roots contribute their own results.
 - **Installer refuses to overwrite:** Pass `--force` to create a timestamped backup and upgrade cleanly.
 - **Adapter drift error (`sync-adapters --check`):** Run `python scripts/gqg.py sync-adapters` to regenerate derived adapters and `compatibility/MATRIX.md`.
-- **Distribution parity error (`build-dist --verify`):** Run `python scripts/gqg.py build-dist` to rebuild `dist/github-quality-governance-1.2.0.zip` and `SHA256SUMS`.
+- **Distribution parity error (`build-dist --verify`):** Run `python scripts/gqg.py build-dist` to rebuild `dist/github-quality-governance-1.3.0.zip` and `SHA256SUMS`.
 
 ## 13. Security
 
@@ -158,8 +164,8 @@ python scripts/gqg.py classify-failure "AssertionError: expected 200 got 500"
 
 ## 15. Downloads
 
-Verified release archives and checksums are generated in [dist/](dist/) and published under [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0):
-- `dist/github-quality-governance-1.2.0.zip`
+Verified release archives and checksums are generated in [dist/](dist/) (latest published release: [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0)):
+- `dist/github-quality-governance-1.3.0.zip`
 - `dist/manifest.json`
 - `dist/SHA256SUMS`
 

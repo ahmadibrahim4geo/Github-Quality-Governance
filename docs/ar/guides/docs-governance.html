@@ -28,10 +28,11 @@
       <h2>أوامر سطر الأوامر</h2>
       <div class="code-wrap">
         <pre dir="ltr"><code>python scripts/gqg.py docs plan --repo .</code>
-<code>python scripts/gqg.py docs sync --repo .</code>
+<code>python scripts/gqg.py docs sync --repo . --html-docs if_present</code>
 <code>python scripts/gqg.py docs verify --repo .</code>
 <code>python scripts/gqg.py docs preview --repo . --verify-routes</code></pre>
       </div>
+      <p>افتراضيًا (<code>if_present</code>)، تحدّث GQG وتفحص توثيق HTML فقط عند وجود ملفات HTML أو مولّد مواقع أو GitHub Pages أو إعداد صريح، وتتجاوز إنشاء HTML بنظافة (<code>NOT APPLICABLE</code>) في المشاريع غير المحتوية على HTML مع الحفاظ دائمًا على مزامنة <code>README.md</code>. يمكنك تمرير <code>--html-docs always</code> أو <code>--html-docs disabled</code> لتخصيص السلوك.</p>
     </section>
 
     <section class="doc-section" id="app-protection">

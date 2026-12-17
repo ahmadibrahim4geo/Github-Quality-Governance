@@ -306,7 +306,16 @@ class _HTMLGraphParser(HTMLParser):
         return re.sub(r"\s+", " ", " ".join(self._text_chunks)).strip()
 
 
-def discover_docs(repo_path: Path, skill_root: Optional[Path] = None) -> Dict[str, Any]:
+def _resolve_html_docs_policy(docs_cfg: Dict[str, Any], override: Optional[str] = None) -> str:
+    raw = str(override if override is not None else docs_cfg.get("html_docs", "if_present")).strip().lower()
+    if raw in {"always", "required", "true"}:
+        return "always"
+    if raw in {"disabled", "off", "false", "skip"}:
+        return "disabled"
+    return "if_present"
+
+
+def discover_docs(repo_path: Path, skill_root: Optional[Path] = None, html_docs_mode: Optional[str] = None) -> Dict[str, Any]:
     """Discover README files, documentation root, landing index.html, languages, and app entrypoints."""
     cfg = _load_gqg_config(repo_path)
     docs_cfg = cfg.get("docs", {}) if isinstance(cfg.get("docs"), dict) else {}
@@ -460,6 +469,27 @@ def discover_docs(repo_path: Path, skill_root: Optional[Path] = None) -> Dict[st
                 else:
                     html_files.append(rel)
 
+    html_docs_policy = _resolve_html_docs_policy(docs_cfg, html_docs_mode)
+    pages_workflow_present = (repo_path / ".github" / "workflows" / "pages.yml").is_file()
+    has_html_signals = bool(
+        html_files
+        or site_generator
+        or build_command
+        or docs_cfg.get("landing_page")
+        or pages_workflow_present
+        or docs_cfg.get("sitemap")
+        or docs_cfg.get("search_index")
+    )
+    if html_docs_policy == "disabled":
+        html_docs_applicable = False
+        landing_reason = "HTML documentation disabled in configuration (html_docs=disabled)."
+    elif html_docs_policy == "always":
+        html_docs_applicable = True
+    else:
+        html_docs_applicable = has_html_signals
+        if not html_docs_applicable:
+            landing_reason = "No HTML documentation present or required (html_docs=if_present); skipping HTML landing page."
+
     return {
         "readme_primary": readme_primary,
         "readme_target": readme_primary or "README.md",
@@ -467,6 +497,8 @@ def discover_docs(repo_path: Path, skill_root: Optional[Path] = None) -> Dict[st
         "docs_root": docs_root_rel,
         "landing_page": landing_page,
         "landing_reason": landing_reason,
+        "html_docs_policy": html_docs_policy,
+        "html_docs_applicable": html_docs_applicable,
         "protected_app_entrypoints": protected_app_entrypoints,
         "languages": detected_langs,
         "primary_language": str(docs_cfg.get("primary_language") or detected_langs[0] or "en").lower(),
@@ -477,7 +509,7 @@ def discover_docs(repo_path: Path, skill_root: Optional[Path] = None) -> Dict[st
         "base_url": str(docs_cfg.get("base_url") or ""),
         "html_files": sorted(set(html_files)),
         "archive_files": sorted(set(archive_files)),
-        "pages_workflow_present": (repo_path / ".github" / "workflows" / "pages.yml").is_file(),
+        "pages_workflow_present": pages_workflow_present,
     }
 
 
@@ -727,12 +759,13 @@ def analyze_docs_graph(
     landing_abs = (repo_path / landing_rel).resolve()
 
     seeds: List[Path] = []
-    if landing_abs.is_file():
-        seeds.append(landing_abs)
-    for lang in discovery["languages"]:
-        lang_idx = docs_root / lang / "index.html"
-        if lang_idx.is_file() and lang_idx.resolve() not in seeds:
-            seeds.append(lang_idx.resolve())
+    if discovery.get("html_docs_applicable", True):
+        if landing_abs.is_file():
+            seeds.append(landing_abs)
+        for lang in discovery["languages"]:
+            lang_idx = docs_root / lang / "index.html"
+            if lang_idx.is_file() and lang_idx.resolve() not in seeds:
+                seeds.append(lang_idx.resolve())
 
     visited_pages: Set[Path] = set()
     visited_assets: Set[Path] = set()
@@ -999,7 +1032,7 @@ def analyze_docs_graph(
     for lang in non_primary_langs:
         lang_dir = docs_root / lang
         has_bilingual_landing = bool(pages_info.get(landing_rel, {}).get("bilingual_toggle"))
-        if not lang_dir.is_dir() and not has_bilingual_landing:
+        if discovery.get("html_docs_applicable", True) and not lang_dir.is_dir() and not has_bilingual_landing:
             semantic_drifts.append({
                 "file": landing_rel,
                 "language": lang,
@@ -1163,7 +1196,10 @@ def _render_managed_readme_block(
             lines.append(f"- **\u0622\u062e\u0631 \u0625\u0635\u062f\u0627\u0631 \u0645\u0646\u0634\u0648\u0631:** [{pub['tag']}]({pub.get('url') or '#'})")
         if facts.get("license"):
             lines.append(f"- **\u0627\u0644\u062a\u0631\u062e\u064a\u0635:** {facts['license']}")
-        lines.append(f"- **\u0627\u0644\u062f\u0644\u064a\u0644:** [{landing}]({landing}) | [{discovery['readme_target']}]({discovery['readme_target']})")
+        if discovery.get("html_docs_applicable", True):
+            lines.append(f"- **\u0627\u0644\u062f\u0644\u064a\u0644:** [{landing}]({landing}) | [{discovery['readme_target']}]({discovery['readme_target']})")
+        else:
+            lines.append(f"- **\u0627\u0644\u062f\u0644\u064a\u0644:** [{discovery['readme_target']}]({discovery['readme_target']})")
         lines.append("")
         lines.append("## \u0627\u0644\u0628\u062f\u0621 \u0627\u0644\u0633\u0631\u064a\u0639")
         lines.append("")
@@ -1196,7 +1232,7 @@ def _render_managed_readme_block(
             lines.append(f"- **Latest Published Release:** [{pub['tag']}]({pub.get('url') or '#'})")
         if facts.get("license"):
             lines.append(f"- **License:** {facts['license']}")
-        lang_links = [] if for_ssg_source else [f"[Documentation]({landing})"]
+        lang_links = [] if (for_ssg_source or not discovery.get("html_docs_applicable", True)) else [f"[Documentation]({landing})"]
         for cl_lang, cl_file in sorted(discovery["readme_companions"].items()):
             lang_links.append(f"[{LANGUAGE_LABELS.get(cl_lang, cl_lang.upper())}]({cl_file})")
         if lang_links:
@@ -1402,10 +1438,10 @@ def _apply_rename_repairs(repo_path: Path, candidate_files: Dict[str, str], rena
 
 def plan_docs_sync(
     repo_path: Path, skill_root: Optional[Path] = None, profiles: Optional[List[str]] = None,
-    *, renames: Optional[Dict[str, str]] = None,
+    *, renames: Optional[Dict[str, str]] = None, html_docs_mode: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Produce a read-only documentation sync plan without writing any repository file."""
-    discovery = discover_docs(repo_path, skill_root)
+    discovery = discover_docs(repo_path, skill_root, html_docs_mode=html_docs_mode)
     facts = extract_project_facts(repo_path, profiles=profiles)
     graph = analyze_docs_graph(repo_path, discovery, facts)
 
@@ -1475,11 +1511,13 @@ def plan_docs_sync(
                 candidate_writes[mrel] = synced_m
                 actions.append({"path": mrel, "status": "UPDATED", "reason": "Updated SSG Markdown source from verified project facts."})
 
-    # Landing HTML page (skip synthetic stub if SSG build_command generates it from source_dir)
+    # Landing HTML page (skip cleanly when no HTML docs exist or are required)
     landing_rel = discovery["landing_page"]
     landing_abs = repo_path / landing_rel
     alternates = {primary: landing_rel}
-    if not landing_abs.exists():
+    if not discovery.get("html_docs_applicable", True):
+        actions.append({"path": landing_rel, "status": "SKIPPED", "reason": discovery["landing_reason"]})
+    elif not landing_abs.exists():
         if not (discovery.get("site_generator") and discovery.get("build_command")):
             for lang in explicit_langs:
                 if lang != primary and lang in {"ar", "en"}:
@@ -1556,11 +1594,12 @@ def plan_docs_sync(
             if old_rel.endswith((".html", ".htm")) and new_rel.endswith((".html", ".htm")) and old_rel not in candidate_writes:
                 candidate_writes[old_rel] = generate_redirect_stub(old_rel, new_rel)
                 actions.append({"path": old_rel, "status": "CREATED", "reason": f"Generated redirect stub to {new_rel}."})
-    for art_rel, art_content, art_reason in _build_site_artifacts(repo_path, discovery, graph, docs_cfg, candidate_writes):
-        cur_txt = _read_text(repo_path / art_rel) if (repo_path / art_rel).is_file() else None
-        if cur_txt != art_content:
-            candidate_writes[art_rel] = art_content
-            actions.append({"path": art_rel, "status": "UPDATED" if cur_txt is not None else "CREATED", "reason": art_reason})
+    if discovery.get("html_docs_applicable", True):
+        for art_rel, art_content, art_reason in _build_site_artifacts(repo_path, discovery, graph, docs_cfg, candidate_writes):
+            cur_txt = _read_text(repo_path / art_rel) if (repo_path / art_rel).is_file() else None
+            if cur_txt != art_content:
+                candidate_writes[art_rel] = art_content
+                actions.append({"path": art_rel, "status": "UPDATED" if cur_txt is not None else "CREATED", "reason": art_reason})
 
     return {
         "discovery": discovery,
@@ -1785,6 +1824,7 @@ def sync_docs(
     skill_root: Optional[Path] = None,
     profiles: Optional[List[str]] = None,
     pre_write_hook: Optional[Any] = None,
+    html_docs_mode: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Stage, verify, and atomically apply documentation updates with conflict protection."""
     repo_path = repo_path.resolve()
@@ -1797,7 +1837,7 @@ def sync_docs(
     with tempfile.TemporaryDirectory(prefix="gqg-docs-stage-") as tmp:
         stage_root = Path(tmp).resolve() / (repo_path.name or "repo")
         shutil.copytree(repo_path, stage_root, ignore=ignore)
-        plan = plan_docs_sync(stage_root, skill_root=skill_root, profiles=profiles, renames=renames)
+        plan = plan_docs_sync(stage_root, skill_root=skill_root, profiles=profiles, renames=renames, html_docs_mode=html_docs_mode)
         candidates = plan["candidate_files"]
         discovery = plan["discovery"]
         build_cmd = discovery.get("build_command")
@@ -1824,7 +1864,7 @@ def sync_docs(
                     "actions": plan["actions"],
                 }
 
-        verification = verify_docs(stage_root, skill_root=skill_root, profiles=profiles)
+        verification = verify_docs(stage_root, skill_root=skill_root, profiles=profiles, html_docs_mode=html_docs_mode)
         if not verification["ok"]:
             return {"changed": False, "written": [], "actions": plan["actions"], "verification": verification,
                     "error": "Candidate documentation failed verification."}
@@ -1874,10 +1914,10 @@ def sync_docs(
     }
 
 
-def verify_docs(repo_path: Path, skill_root: Optional[Path] = None, profiles: Optional[List[str]] = None) -> Dict[str, Any]:
+def verify_docs(repo_path: Path, skill_root: Optional[Path] = None, profiles: Optional[List[str]] = None, html_docs_mode: Optional[str] = None) -> Dict[str, Any]:
     """Read-only verification of README, landing page, linked HTML graph, assets, and languages."""
     repo_path = repo_path.resolve()
-    discovery = discover_docs(repo_path, skill_root)
+    discovery = discover_docs(repo_path, skill_root, html_docs_mode=html_docs_mode)
     facts = extract_project_facts(repo_path, profiles=profiles)
     graph = analyze_docs_graph(repo_path, discovery, facts)
 
@@ -1887,8 +1927,9 @@ def verify_docs(repo_path: Path, skill_root: Optional[Path] = None, profiles: Op
     if not discovery["readme_primary"]:
         errors.append("Missing README file at repository root.")
 
+    html_applicable = bool(discovery.get("html_docs_applicable", True))
     landing_abs = repo_path / discovery["landing_page"]
-    if not landing_abs.is_file():
+    if html_applicable and not landing_abs.is_file():
         errors.append(f"Missing landing documentation page: {discovery['landing_page']}")
 
     for bl in graph["broken_links"]:
@@ -1912,15 +1953,18 @@ def verify_docs(repo_path: Path, skill_root: Optional[Path] = None, profiles: Op
     for aw in graph["a11y_warnings"]:
         warnings.append(f"Accessibility note in {aw['file']}: {aw['issue']} ({aw['count']})")
 
-    ext_errors, ext_warnings = check_cache_busting_and_artifacts(repo_path, discovery, graph)
-    errors.extend(ext_errors)
-    warnings.extend(ext_warnings)
+    if html_applicable:
+        ext_errors, ext_warnings = check_cache_busting_and_artifacts(repo_path, discovery, graph)
+        errors.extend(ext_errors)
+        warnings.extend(ext_warnings)
 
     return {
         "ok": len(errors) == 0,
         "status": "PASS" if len(errors) == 0 else "FAIL",
         "readme": discovery["readme_primary"],
-        "landing_page": discovery["landing_page"],
+        "landing_page": discovery["landing_page"] if html_applicable else None,
+        "html_docs_policy": discovery["html_docs_policy"],
+        "html_docs_status": "APPLICABLE" if html_applicable else "NOT APPLICABLE",
         "protected_app_entrypoints": discovery["protected_app_entrypoints"],
         "languages": discovery["languages"],
         "pages_inspected": graph["pages_inspected"],

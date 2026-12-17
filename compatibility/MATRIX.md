@@ -1,6 +1,6 @@
 # GQG Compatibility Matrix
 
-Generated from `compatibility/registry.json` (Version `1.2.0`, Updated `2026-12-16`).
+Generated from `compatibility/registry.json` (Version `1.3.0`, Updated `2026-12-16`).
 
 > **Honesty Rule:** Only platforms verified directly in an actual host runtime carry `Verified`. Platforms whose official docs and paths are integrated without live execution in that vendor binary are labeled `Documented but Untested` or `Prompt-Only`.
 

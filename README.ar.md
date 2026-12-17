@@ -6,7 +6,7 @@
 
 **تحقّق محليًا. ادمج بأمان. سلّم بثقة.**
 
-**الإصدار الحالي:** `1.2.0` | **آخر إصدار منشور متحقق منه:** [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
+**الإصدار الحالي:** `1.3.0` | **آخر إصدار منشور متحقق منه:** [v1.2.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.2.0) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
 
 **الروابط:** [بوابة التوثيق](docs/index.html) | [English README](README.md) | [الأدلة العربية](docs/ar/index.html)
 
@@ -19,7 +19,8 @@
 ## 2. المزايا الرئيسية
 
 - **12 بوابة جودة (`G01`–`G12`)** بسبع حالات صريحة (`PASS`, `FAIL`, `BLOCKED`, `NOT RUN`, `NOT APPLICABLE`, `WARNING`, `PENDING VERIFICATION`) دون تحويل الاختبارات المتخطاة أو المحجوبة إلى نجاح.
-- **حوكمة التوثيق والمواقع متعددة الصفحات تلقائيًا (`G08`):** اكتشاف ومزامنة `README.md` والترجمات وصفحة التعريف `docs/index.html` (مع حماية أي `index.html` يشغّل تطبيق ويب أو خريطة) وتتبع جميع صفحات HTML المرتبطة وموارد CSS/JS وروابط `#fragment` وحساسية حالة الأحرف وكشف حلقات التحويل وإعادة توليد `sitemap.xml` و`search-index.json` وفحص بصمات التخزين المؤقت وتطابق اللغات عبر `docs plan` و`docs sync` و`docs verify` و`docs preview`.
+- **حوكمة التوثيق وصفحات HTML المشروطة تلقائيًا (`G08`):** مزامنة `README.md` والترجمات دائمًا، وفحص ومزامنة `docs/index.html` والصفحات متعددة المستويات وموارد CSS/JS وروابط `#fragment` وتطابق اللغات عند وجود ملفات HTML أو مولّد مواقع أو GitHub Pages أو إعداد صريح (`html_docs=always`) مع حماية أي `index.html` يشغّل تطبيق ويب، وتجاوز إنشاء HTML بنظافة (`NOT APPLICABLE`) في المشاريع التي لا تحتوي على HTML ولا تتطلبه.
+- **حوكمة الإصدارات الذكية للإضافات (Plugins) والبرامج التنفيذية (`.exe`) والحزم (`G07`, `G11`–`G12`):** اكتشاف وفحص كل ما يمكن عمل Release له (إضافات Claude/Cursor/Gemini/Kimi/QGIS/VS Code/المتصفحات/WordPress، النسخ المستقلة مثل `gqg-light`، البرامج التنفيذية والمثبّتات `.exe`/`.msi`/`.iss`/`.nsi`/`.wxs`/`.csproj`/Tauri، والحزم والأرشيفات) للتحقق من أحدث إصدار وحداثتها مقارنة بأحدث التعديلات وسلامة الترويسات الثنائية وبصمات `SHA256SUMS` وإنشاء أو تحديث إصدارات GitHub بعد التفويض الصريح (`release inspect`, `release publish`).
 - **التحقق المحلي قبل الرفع (`G09`):** فحص اكتمال فهرس Git (`preflight --staged`) والتحقق من الالتزامات الصادرة في نسخة نظيفة معزولة (`preflight`) عبر `scripts/quality-check.py` وخطافات `.githooks/`.
 - **الحوكمة الذاتية وقياس دقة الفاحص والتخزين المؤقت (`self-check`, `benchmark-accuracy`, `execution-log`):** مرجع تحقق مستقل، وقياس دقة واسترجاع الفاحص على عينة موجبة وسالبة، وتخزين مؤقت للأدلة مرتبط بالبصمة، وسجل تنفيذ دائم قابل للاستئناف تحت `.gqg/`.
 - **عقود الأوضاع الـ14 الرسمية وحزم التوافق متعددة المضيفين:** عقد آلي في `modes/contracts.json` (`mode-check`)، وفحص التراخيص وأصل البناء (`license-audit` + `actions/attest-build-provenance`)، وملفات حزم رسمية لـ Codex وClaude Code وCursor وGemini CLI وWindsurf وGitHub Copilot وOpenCode وQwen Code وKimi CLI و`.mcp.json`.
@@ -38,9 +39,13 @@ python scripts/gqg.py gates --repo /path/to/target-repo --mode "GQG Preflight" -
 
 # تخطيط ومزامنة وفحص ومعاينة التوثيق والموقع متعدد الصفحات
 python scripts/gqg.py docs plan --repo /path/to/target-repo
-python scripts/gqg.py docs sync --repo /path/to/target-repo
+python scripts/gqg.py docs sync --repo /path/to/target-repo --html-docs if_present
 python scripts/gqg.py docs verify --repo /path/to/target-repo
 python scripts/gqg.py docs preview --repo /path/to/target-repo --verify-routes
+
+# فحص الإضافات والبرامج التنفيذية (.exe) والحزم القابلة للإصدار وتجهيز/نشر الإصدار
+python scripts/gqg.py release inspect --repo /path/to/target-repo
+python scripts/gqg.py release publish --repo /path/to/target-repo --tag v1.3.0 --authorized
 
 # التحقق المستقل وفحص ما قبل الرفع وعقود الأوضاع والتراخيص
 python scripts/gqg.py preflight --repo . --staged
@@ -62,7 +67,7 @@ python installers/install.py install --platform agents --scope project --project
 
 # التثبيت من الأرشيف المحلي مع التحقق من SHA-256
 python installers/install.py install --platform agents --scope project --project-root /path/to/repo \
-  --from-zip dist/github-quality-governance-1.2.0.zip --sha256 <SHA256>
+  --from-zip dist/github-quality-governance-1.3.0.zip --sha256 <SHA256>
 ```
 
 ## 5. الحدود والقيود الصريحة

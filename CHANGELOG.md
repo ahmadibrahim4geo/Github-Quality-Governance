@@ -4,6 +4,14 @@ All notable changes to **GitHub Quality Governance (GQG)** are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-18
+
+### Added
+- **Smart Conditional HTML Documentation Policy (`scripts/gqg_docs.py`, `scripts/gqg.py docs --html-docs`):** Introduced `html_docs` policy (`if_present` default, `always`, `disabled`) so projects without HTML documentation, static site generators, GitHub Pages, or explicit HTML config skip landing-page creation cleanly (`NOT APPLICABLE`) without failing `G08`, while always synchronizing `README.md` (and companions) and continuing full multi-level HTML graph, asset, translation, and live web-app protection whenever HTML docs exist or are requested.
+- **Smart Release, Plugin, Package & Executable (`.exe`) Engine (`scripts/gqg_release.py`, `scripts/gqg.py release inspect|publish`):** Automatically discovers and audits all releaseable targets—plugins/extensions (Claude, Cursor, Gemini, Kimi, QGIS, VS Code, WebExtension, WordPress, GQG editions), desktop executables and installers (`.exe`, `.msi`, `.msix`, `.appx`, `.dmg`, `.AppImage`, `.deb`, `.rpm`, Inno Setup `.iss`, NSIS `.nsi`, WiX `.wxs`, `.csproj`, Tauri), packages, and distribution archives (`dist/*.zip`, `.whl`, `.nupkg`, `.vsix`)—checking latest version parity, `CHANGELOG.md`, binary header integrity (PE `MZ` for `.exe`, OLE/CFBF for `.msi`, `PK` for ZIP-based packages), freshness against latest source edits, and `SHA256SUMS` coverage.
+- **Authorized GitHub Release Create/Update Workflow (`scripts/gqg.py release publish`):** Supports dry-run planning by default and authorized creation or in-place updating (`gh release create` / `gh release edit` + `gh release upload --clobber`) of GitHub Releases with verified assets, followed by `G12` post-release digest verification.
+- **GQG Light v1.3.0 (`editions/gqg-light/SKILL.md`):** Updated the standalone zero-dependency Light edition to v1.3.0 with conditional HTML documentation rules and smart release governance for plugins, packages, and desktop executables (`.exe`/installers).
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
