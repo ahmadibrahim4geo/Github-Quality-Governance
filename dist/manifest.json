@@ -2,7 +2,7 @@
   "name": "github-quality-governance",
   "version": "1.3.0",
   "archive": "github-quality-governance-1.3.0.zip",
-  "file_count": 96,
+  "file_count": 97,
   "files": [
     {
       "path": "github-quality-governance/.claude-plugin/marketplace.json",
@@ -345,6 +345,11 @@
       "size": 1937
     },
     {
+      "path": "github-quality-governance/policies/pr-workflow-policy.md",
+      "sha256": "610d195848cc280b09402a503898f975ec6740f748ebc2e1ae19949611973fb6",
+      "size": 5916
+    },
+    {
       "path": "github-quality-governance/policies/pre-push-policy.md",
       "sha256": "b45c3e88ad92bb7b486735556ef225cae0e8955a16e31888dbce790159eab60b",
       "size": 2494
@@ -366,13 +371,13 @@
     },
     {
       "path": "github-quality-governance/quality-gates/README.md",
-      "sha256": "66e614c4a10c4c886bdf5411a48dd1acdef462cba4cbfd7a4ed2eb34c8261466",
-      "size": 2762
+      "sha256": "00e29e065f6b4bad96463c8f6d58e686eba03400993db3c28b13763b7e0e5282",
+      "size": 2934
     },
     {
       "path": "github-quality-governance/quality-gates/gates.json",
-      "sha256": "a163383ecda5b86c6bd77ef26ea8216bb038d58be4e6b8f2c9cf82ae41648535",
-      "size": 13830
+      "sha256": "d6787a58e931b70de432984a3fe43eb5287834838621be90ce57bf47b60ed8da",
+      "size": 14575
     },
     {
       "path": "github-quality-governance/schemas/compatibility-registry.schema.json",
@@ -381,8 +386,8 @@
     },
     {
       "path": "github-quality-governance/schemas/gqg-config.schema.json",
-      "sha256": "81f27bb9c02ccc391c6d41576bdb9b8f66944f9ee15c120b8234f2c36e841503",
-      "size": 1767
+      "sha256": "2c82a0d8a1ee32cae275564fcb268c7f18171d0db54a65a4cc46115647c09097",
+      "size": 2720
     },
     {
       "path": "github-quality-governance/schemas/gqg-modes.schema.json",
