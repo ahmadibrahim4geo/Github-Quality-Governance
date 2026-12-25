@@ -39,17 +39,18 @@
       "applicability": "Always applicable when planning or reviewing changes.",
       "execution_steps": [
         "Verify explicit acceptance criteria and target scope boundaries.",
-        "Confirm operating mode and required authorization gates.",
+        "Confirm operating mode, active PR workflow strategy (pr_first, auto, or direct_main_authorized), working branch isolation, and required authorization gates.",
         "Check for unrelated changes or concurrent uncommitted edits."
       ],
-      "pass_criteria": "Scope, acceptance criteria, and authorization boundaries are clear and respected.",
-      "fail_criteria": "Out-of-scope destructive edits, missing user authorization for privileged actions, or ambiguous destructive intent.",
+      "pass_criteria": "Scope, acceptance criteria, branch/PR workflow policy, and authorization boundaries are clear and respected.",
+      "fail_criteria": "Out-of-scope destructive edits, unauthorized direct work on main under pr_first policy, missing user authorization for privileged actions, or ambiguous destructive intent.",
       "required_evidence": [
         "operating_mode",
         "scope_statement",
-        "acceptance_criteria"
+        "acceptance_criteria",
+        "pr_workflow_policy_status"
       ],
-      "remediation": "Clarify scope with the user or isolate changes to authorized targets.",
+      "remediation": "Clarify scope with the user, switch to an approved topic branch when pr_first is active, or isolate changes to authorized targets.",
       "transition_rule": "Required before G03."
     },
     {
@@ -180,17 +181,19 @@
       "applicability": "Always applicable before pushing commits to a remote repository.",
       "execution_steps": [
         "Verify Git index completeness (reject commits staging code changes while leaving affected docs unstaged) and exact commit range to be pushed.",
+        "Verify branch cleanliness, approved branch prefix, non-empty commit delta, and Issue/PR linking readiness when pr_workflow is active.",
         "Run the unified local quality entry point on an isolated clean export of the exact outgoing commit/ref.",
         "Verify pre-commit/pre-push hook status and user push authorization."
       ],
-      "pass_criteria": "All applicable local gates (G01-G08) are PASS on the exact outgoing commit SHA with synchronized docs and clean index.",
-      "fail_criteria": "Any blocking local gate is FAIL, BLOCKED, or NOT RUN, staged code lacks staged doc updates, or unstaged changes invalidate tested state.",
+      "pass_criteria": "All applicable local gates (G01-G08) are PASS on the exact outgoing commit SHA with synchronized docs, valid PR branch readiness, and clean index.",
+      "fail_criteria": "Any blocking local gate is FAIL, BLOCKED, or NOT RUN, staged code lacks staged doc updates, empty/unlinked PR branch violates pr_workflow policy, or unstaged changes invalidate tested state.",
       "required_evidence": [
         "target_commit_sha",
         "local_runner_exit_code",
-        "gate_summary"
+        "gate_summary",
+        "pr_branch_verification"
       ],
-      "remediation": "Fix failing local gates, stage synchronized code and docs, commit, and re-run preflight.",
+      "remediation": "Fix failing local gates, stage synchronized code and docs, verify branch/Issue linkage, commit, and re-run preflight.",
       "transition_rule": "Mandatory before git push (G10)."
     },
     {
@@ -199,18 +202,19 @@
       "severity": "critical",
       "applicability": "Applicable whenever changes are pushed to GitHub or evaluated for PR merge.",
       "execution_steps": [
-        "Inspect GitHub Actions workflow runs for the exact pushed commit SHA and branch/PR.",
-        "Verify all required status checks complete with PASS.",
+        "Inspect GitHub Actions workflow runs bound to the exact pushed commit SHA and PR number / headRefOid.",
+        "Verify PR mergeability and confirm all required status checks complete with PASS on the exact PR head SHA.",
         "Triage any failure or notification via root-cause classification."
       ],
-      "pass_criteria": "All required remote checks report PASS on the exact target commit SHA.",
-      "fail_criteria": "Any required workflow fails, is cancelled, is missing, or remains pending.",
+      "pass_criteria": "All required remote checks report PASS on the exact target commit SHA and PR headRefOid.",
+      "fail_criteria": "Any required workflow fails, is cancelled, is missing, targets a stale commit SHA, or remains pending.",
       "required_evidence": [
         "ci_run_urls",
         "ci_commit_sha",
+        "pr_number_and_head_sha",
         "required_checks_status"
       ],
-      "remediation": "Diagnose CI logs, fix locally, re-run G09, push fix, and await fresh G10 completion.",
+      "remediation": "Diagnose CI logs, fix locally, re-run G09, push fix, and await fresh G10 completion on the new PR head SHA.",
       "transition_rule": "Mandatory before merge or G11."
     },
     {

@@ -41,6 +41,31 @@
         },
         "facts": { "type": "object" }
       }
+    },
+    "pr_workflow": {
+      "type": "object",
+      "description": "Structured Pull Request workflow configuration (auto, pr_first, or direct_main_authorized).",
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": ["auto", "pr_first", "direct_main_authorized"]
+        },
+        "default_branch": { "type": "string" },
+        "allowed_branch_prefixes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "require_linked_issue": { "type": "boolean" },
+        "require_local_preflight": { "type": "boolean" },
+        "require_ci_green_before_merge": { "type": "boolean" },
+        "merge_strategy": {
+          "type": "string",
+          "enum": ["merge", "squash", "rebase"]
+        },
+        "delete_branch_after_merge": { "type": "boolean" },
+        "auto_scaffold_templates": { "type": "boolean" },
+        "allow_direct_main_push": { "type": "boolean" }
+      }
     }
   }
 }
