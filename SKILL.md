@@ -66,7 +66,7 @@ See [policies/invocation-routing.md](policies/invocation-routing.md) for matchin
 
 1. **Discover & Baseline (`G01`–`G02`):** Identify Git root, remote, default/current branch, `git status --short`, diffs, and unpushed commits. Read `AGENTS.md`, `README.md`, build/test manifests, `.github/workflows/`, and existing hooks. Detect project profiles (see [profiles/README.md](profiles/README.md)) without misclassifying from stray secondary files. Never replace mature existing test suites.
 2. **Capture Pre-Existing State:** Run baseline checks before modifying files. Record pre-existing failures separately from regressions introduced by current changes; a blocking pre-existing defect remains blocking until resolved or explicitly waived with scope and expiration.
-3. **Preserve User Work:** Never run `git reset --hard`, unauthorized `git push --force`, or delete user files/branches to hide conflicts. Stop and ask on unsafe conflicts.
+3. **Preserve User Work & Structured PR Workflow (`G02`, `G09`, `G10`):** Never run `git reset --hard`, unauthorized `git push --force`, or delete user files/branches to hide conflicts. Stop and ask on unsafe conflicts. For multi-step changes or protected repositories, follow the **Structured PR Workflow (`Issue -> Branch -> Local Gate -> Evidence-Bound PR -> G10 CI -> Clean Merge -> Branch Cleanup`)** using `python scripts/gqg.py pr <audit|scaffold|start|verify|create|merge>`, while respecting explicit `direct_main_authorized` configuration in `.gqg.json` or `AGENTS.md` (see [policies/pr-workflow-policy.md](policies/pr-workflow-policy.md)).
 4. **Automatic Documentation & Conditional Website Governance (`G08`):** On every development, fix, or release task (and without waiting for a separate documentation prompt), run `python scripts/gqg.py docs plan/sync/verify`:
    - Always update `README.md` (and configured language companions like `README.ar.md`) from verified project facts while preserving manual prose and attribution. Create `README.md` if absent.
    - **Smart Conditional HTML Docs (`html_docs`: `if_present` default, or `always` / `disabled`):** Inspect, update, and verify landing `index.html`, multi-level HTML/CSS/JS pages, assets, `#fragment` IDs, exact path casing, and language `lang`/`dir` parity **whenever HTML documentation, a static site generator, GitHub Pages, or explicit `docs.html_docs=always` / `landing_page` configuration exists**. If a project has no HTML documentation and does not require it, skip HTML landing generation cleanly (`NOT APPLICABLE`) without creating an unwanted `docs/index.html` or failing `G08`.
@@ -134,7 +134,7 @@ Bind every report to the exact repository, branch, and commit SHA (or dirty work
 ## 7. Progressive Disclosure Index
 
 Load only what the current task requires:
-- **Policies:** `policies/` (`language-policy.md`, `invocation-routing.md`, `agent-governance.md`, `pre-push-policy.md`, `github-actions-security.md`, `failure-and-notifications.md`, `reporting-evidence.md`)
+- **Policies:** `policies/` (`language-policy.md`, `invocation-routing.md`, `agent-governance.md`, `pre-push-policy.md`, `pr-workflow-policy.md`, `github-actions-security.md`, `failure-and-notifications.md`, `reporting-evidence.md`)
 - **Quality Gates:** `quality-gates/README.md`, `quality-gates/gates.json`
 - **Project Profiles:** `profiles/README.md`, `profiles/profiles.json`
 - **Compatibility Registry:** `compatibility/MATRIX.md`, `compatibility/registry.json`

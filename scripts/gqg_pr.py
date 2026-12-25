@@ -264,6 +264,8 @@ def audit_pr_readiness(repo_path: Path, *, check_remote: bool = False) -> Dict[s
                 warnings.append(
                     f"Working on default branch '{branch}'; consider creating a topic branch via 'gqg pr start'."
                 )
+        elif branch == "HEAD":
+            warnings.append("Detached HEAD detected (e.g., CI or tag checkout); topic branch prefix check skipped.")
         else:
             branch_prefix_valid = _is_valid_branch_prefix(branch, cfg["allowed_branch_prefixes"])
             if not branch_prefix_valid:

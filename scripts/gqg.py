@@ -110,17 +110,22 @@ ARABIC_INVOCATION_HINTS = [
     "\u0634\u063a\u0644 gqg",
     "\u0627\u0633\u062a\u062f\u0639\u0627\u0621 gqg",
     "\u0641\u062d\u0635 \u062c\u0648\u062f\u0629",  # quality check
+    "\u0627\u0641\u062a\u062d pr",  # open PR
+    "\u0627\u0639\u0645\u0644 pull request",  # make Pull Request
+    "\u0627\u0634\u062a\u063a\u0644 \u0628\u0623\u0633\u0644\u0648\u0628 \u0627\u0644\u0640 prs",  # work in structured PRs style
+    "\u0628\u0623\u0633\u0644\u0648\u0628 \u0627\u0644\u0640 pr",  # PR workflow style
+    "\u062f\u0645\u062c pr",  # merge PR
 ]
 
 MODE_KEYWORDS = {
     "GQG Help": ["help", "usage", "modes", "how to use", "\u0645\u0633\u0627\u0639\u062f\u0629"],
-    "GQG Setup": ["setup", "install", "init", "configure", "\u0625\u0639\u062f\u0627\u062f", "\u062a\u062b\u0628\u064a\u062a"],
+    "GQG Setup": ["setup", "install", "init", "configure", "scaffold pr", "\u0625\u0639\u062f\u0627\u062f", "\u062a\u062b\u0628\u064a\u062a"],
     "GQG Improve": ["improve", "upgrade", "enhance", "\u062a\u062d\u0633\u064a\u0646"],
     "GQG Repair": ["repair", "fix", "debug", "broken", "failing", "failure", "\u0625\u0635\u0644\u0627\u062d"],
-    "GQG Preflight": ["preflight", "pre-push", "prepush", "before push", "commit", "push", "\u0642\u0628\u0644 \u0627\u0644\u0631\u0641\u0639"],
+    "GQG Preflight": ["preflight", "pre-push", "prepush", "before push", "commit", "push", "open a pr", "pr workflow", "pull request", "\u0642\u0628\u0644 \u0627\u0644\u0631\u0641\u0639", "\u0627\u0641\u062a\u062d pr", "\u0627\u0639\u0645\u0644 pull request", "\u0628\u0623\u0633\u0644\u0648\u0628 \u0627\u0644\u0640 pr"],
     "GQG Review": ["review", "pr review", "diff", "\u0645\u0631\u0627\u062c\u0639\u0629"],
     "GQG Security": ["security", "secret", "vulnerability", "cve", "audit security", "\u0623\u0645\u0646", "\u0623\u0633\u0631\u0627\u0631"],
-    "GQG CI": ["ci", "workflow", "actions", "github actions"],
+    "GQG CI": ["merge pr after ci", "ci", "workflow", "actions", "github actions", "\u062f\u0645\u062c pr"],
     "GQG CD": ["cd", "deploy", "deployment", "delivery", "\u0646\u0634\u0631"],
     "GQG Release": ["release", "tag", "package", "dist", "\u0625\u0635\u062f\u0627\u0631"],
     "GQG Monitor": ["monitor", "status", "notifications", "alerts", "\u0645\u0631\u0627\u0642\u0628\u0629", "\u0625\u0634\u0639\u0627\u0631\u0627\u062a"],
@@ -263,7 +268,7 @@ def route_invocation(
     arabic_match = any(hint in lowered for hint in ARABIC_INVOCATION_HINTS)
     natural_en_match = bool(
         re.search(
-            r"\b(?:quality\s+gate|pre-?push|github\s+actions|ci/cd\s+governance|release\s+readiness)\b",
+            r"\b(?:quality\s+gate|pre-?push|github\s+actions|ci/cd\s+governance|release\s+readiness|open\s+a\s+pr|pr\s+workflow|merge\s+pr\s+after\s+ci|pull\s+request\s+workflow)\b",
             lowered,
         )
     )
@@ -1522,7 +1527,18 @@ def evaluate_gates(
 
     staged_check = check_staged_doc_completeness(repo_path) if git_info["is_git_repo"] else {"ok": True, "missing_staged_docs": []}
 
-    local_gate_statuses = [g03_status, g04_status, g05_status, g06_status, g07_status, g08_status]
+    g02_status = "PASS"
+    g02_summary = f"Operating mode: {mode}"
+    pr_cfg = gqg_pr.load_pr_config(repo_path)
+    if pr_cfg["configured"] and git_info["is_git_repo"]:
+        pr_aud = gqg_pr.audit_pr_readiness(repo_path)
+        if not pr_aud["ok"]:
+            g02_status = "FAIL"
+            g02_summary = "; ".join(pr_aud["errors"][:3])
+        else:
+            g02_summary = f"Operating mode: {mode}; pr_workflow={pr_aud['strategy']} ({pr_aud['branch']})"
+
+    local_gate_statuses = [g02_status, g03_status, g04_status, g05_status, g06_status, g07_status, g08_status]
     if "FAIL" in local_gate_statuses or not staged_check["ok"]:
         g09_status = "FAIL"
     elif "BLOCKED" in local_gate_statuses:
@@ -1540,7 +1556,7 @@ def evaluate_gates(
 
     gates = [
         {"id": "G01", "name": "Project Discovery and Baseline", "status": "PASS", "summary": f"Profiles: {', '.join(profiles)}; branch={git_info['branch']}"},
-        {"id": "G02", "name": "Requirements and Scope Validation", "status": "PASS", "summary": f"Operating mode: {mode}"},
+        {"id": "G02", "name": "Requirements and Scope Validation", "status": g02_status, "summary": g02_summary},
         {"id": "G03", "name": "Code and Change Integrity", "status": g03_status, "summary": g03_summary},
         {"id": "G04", "name": "Functional and Automated Testing", "status": g04_status, "summary": g04_summary},
         {"id": "G05", "name": "Security and Dependency Validation", "status": g05_status, "summary": f"Secrets={len(sec['secret_findings'])}, WorkflowFindings={len(wf_audit.get('findings', []))}, {dep_note}"},
