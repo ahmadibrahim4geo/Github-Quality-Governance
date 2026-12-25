@@ -1,0 +1,32 @@
+name: Bug Report
+description: Report a reproducible defect, regression, or quality gate failure
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem Summary
+      description: Clear description of the defect and expected vs. actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: version_or_sha
+    attributes:
+      label: Version / Commit SHA
+      placeholder: "e.g., v1.4.0 or 40-char commit SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps and Logs
+      description: Exact commands, environment details, and redacted logs reproducing the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Expected Fix / Acceptance Criteria
+      description: What observable behavior or regression test confirms the bug is resolved.
+    validations:
+      required: false
