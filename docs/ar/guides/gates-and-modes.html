@@ -30,22 +30,24 @@
         <table>
           <thead><tr><th>البوابة</th><th>النطاق</th></tr></thead>
           <tbody>
-            <tr><td><code>G01</code>–<code>G02</code></td><td>اكتشاف المستودع وملفات التعريف وحدود النطاق</td></tr>
+            <tr><td><code>G01</code>–<code>G02</code></td><td>اكتشاف المستودع وملفات التعريف وحدود النطاق وسياسة فروع طلبات السحب (PR Workflow)</td></tr>
             <tr><td><code>G03</code>–<code>G04</code></td><td>فحص الصياغة والتحليل الساكن وتشغيل اختبارات الوحدات والمستودعات متعددة الوحدات</td></tr>
             <tr><td><code>G05</code>–<code>G06</code></td><td>الأسرار وأمان Actions وتدقيق التبعيات والبناء الفعلي</td></tr>
             <tr><td><code>G07</code>–<code>G08</code></td><td>فحص سلامة الإضافات والبرامج التنفيذية (<code>.exe</code>) والحزم ومزامنة التوثيق المشروطة متعدد الصفحات</td></tr>
-            <tr><td><code>G09</code></td><td>اكتمال فهرس Git والتحقق من الالتزامات الصادرة محليًا</td></tr>
-            <tr><td><code>G10</code>–<code>G12</code></td><td>التحقق البعيد على الالتزام الدقيق، وجاهزية الإصدار، وفحص ما بعد النشر</td></tr>
+            <tr><td><code>G09</code></td><td>اكتمال فهرس Git والتحقق من فرع الـ PR والالتزامات الصادرة محليًا</td></tr>
+            <tr><td><code>G10</code>–<code>G12</code></td><td>التحقق البعيد على الالتزام الدقيق و<code>headRefOid</code>، وجاهزية الإصدار، وفحص ما بعد النشر</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section class="doc-section" id="run-gates">
-      <h2>تشغيل البوابات وفحص الإصدارات الذكي</h2>
+      <h2>تشغيل البوابات ونظام طلبات السحب وفحص الإصدارات الذكي</h2>
       <pre dir="ltr"><code>python scripts/gqg.py gates --repo . --mode "GQG Preflight" --run-tests</code>
+<code>python scripts/gqg.py pr audit --repo .</code>
+<code>python scripts/gqg.py pr verify --repo .</code>
 <code>python scripts/gqg.py release inspect --repo .</code>
-<code>python scripts/gqg.py release publish --repo . --tag v1.3.0 --authorized</code></pre>
+<code>python scripts/gqg.py release publish --repo . --tag v1.4.0 --authorized</code></pre>
     </section>
   </main>
 

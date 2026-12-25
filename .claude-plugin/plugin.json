@@ -1,7 +1,7 @@
 {
   "name": "github-quality-governance",
   "displayName": "GitHub Quality Governance (GQG)",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Universal 12-gate engineering governance, automatic documentation parity, security auditing, and release verification skill.",
   "author": {
     "name": "Ahmad Ibrahim"

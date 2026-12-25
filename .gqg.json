@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "profiles": ["ai-skill", "ai-agent", "python"],
   "preferred_response_language": "en",
   "strict_actions_pinning": true,
@@ -26,5 +26,25 @@
       "test_cmd": "python -m unittest discover -s tests -p \"test_*.py\" -v",
       "license": "MIT"
     }
+  },
+  "pr_workflow": {
+    "strategy": "pr_first",
+    "default_branch": "main",
+    "allowed_branch_prefixes": [
+      "feat/",
+      "fix/",
+      "docs/",
+      "test/",
+      "chore/",
+      "refactor/",
+      "ci/"
+    ],
+    "require_linked_issue": false,
+    "require_local_preflight": true,
+    "require_ci_green_before_merge": true,
+    "merge_strategy": "squash",
+    "delete_branch_after_merge": true,
+    "auto_scaffold_templates": true,
+    "allow_direct_main_push": false
   }
 }

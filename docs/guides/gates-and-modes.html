@@ -30,22 +30,24 @@
         <table>
           <thead><tr><th>Gate</th><th>Scope</th></tr></thead>
           <tbody>
-            <tr><td><code>G01</code>–<code>G02</code></td><td>Repository discovery, profile detection, and scope boundaries</td></tr>
+            <tr><td><code>G01</code>–<code>G02</code></td><td>Repository discovery, profile detection, scope boundaries, and PR workflow branch policy</td></tr>
             <tr><td><code>G03</code>–<code>G04</code></td><td>Syntax/static checks and real unit/monorepo test execution</td></tr>
             <tr><td><code>G05</code>–<code>G06</code></td><td>Secrets, Actions security, dependency audits, and builds</td></tr>
             <tr><td><code>G07</code>–<code>G08</code></td><td>Smart plugin, executable (<code>.exe</code>), and package integrity plus conditional multi-page documentation sync</td></tr>
-            <tr><td><code>G09</code></td><td>Staged index completeness and clean outgoing commit preflight</td></tr>
-            <tr><td><code>G10</code>–<code>G12</code></td><td>Exact-SHA remote CI, release authorization, and post-release verification</td></tr>
+            <tr><td><code>G09</code></td><td>Staged index completeness, PR branch verification, and clean outgoing commit preflight</td></tr>
+            <tr><td><code>G10</code>–<code>G12</code></td><td>Exact-SHA / PR <code>headRefOid</code> remote CI, release authorization, and post-release verification</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section class="doc-section" id="run-gates">
-      <h2>Evaluating Gates &amp; Smart Release Inspection</h2>
+      <h2>Evaluating Gates, Structured PR Workflow &amp; Smart Release Inspection</h2>
       <pre dir="ltr"><code>python scripts/gqg.py gates --repo . --mode "GQG Preflight" --run-tests</code>
+<code>python scripts/gqg.py pr audit --repo .</code>
+<code>python scripts/gqg.py pr verify --repo .</code>
 <code>python scripts/gqg.py release inspect --repo .</code>
-<code>python scripts/gqg.py release publish --repo . --tag v1.3.0 --authorized</code></pre>
+<code>python scripts/gqg.py release publish --repo . --tag v1.4.0 --authorized</code></pre>
     </section>
   </main>
 

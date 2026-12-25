@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GQG Documentation Portal
+    url: https://ahmadibrahim4geo.github.io/Github-Quality-Governance
+    about: Read the bilingual GQG guides, quality gates, and CLI references before opening an issue.
+  - name: Security Policy
+    url: https://github.com/ahmadibrahim4geo/Github-Quality-Governance/blob/main/.github/SECURITY.md
+    about: Report security vulnerabilities privately according to SECURITY.md instead of public issues.

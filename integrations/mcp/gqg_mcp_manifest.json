@@ -1,6 +1,6 @@
 {
   "name": "github-quality-governance",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "MCP stdio server and resource descriptor for GitHub Quality Governance (GQG)",
   "server": {
     "command": "python",
