@@ -2,7 +2,7 @@
   "name": "github-quality-governance",
   "version": "1.3.0",
   "archive": "github-quality-governance-1.3.0.zip",
-  "file_count": 97,
+  "file_count": 103,
   "files": [
     {
       "path": "github-quality-governance/.claude-plugin/marketplace.json",
@@ -411,8 +411,8 @@
     },
     {
       "path": "github-quality-governance/scripts/gqg.py",
-      "sha256": "aca49388ef67a06fc24bce12c5f481dbd07a3d7ed9ef0598cd0cc1967021ac06",
-      "size": 95062
+      "sha256": "857a9ed0e10881fb5e4cdb5d9ece1d301ef600505d582c02d8c8002dd82a2ba8",
+      "size": 100512
     },
     {
       "path": "github-quality-governance/scripts/gqg_docs.py",
@@ -423,6 +423,11 @@
       "path": "github-quality-governance/scripts/gqg_github.py",
       "sha256": "61bae59f6a88e86bdf8e450ef71fa4d4f516637bc270b712e215b61dd38f53b9",
       "size": 13095
+    },
+    {
+      "path": "github-quality-governance/scripts/gqg_pr.py",
+      "sha256": "a6bf264cbd50d2c510f6bee58b5b707b1c9ec67b7eafb843cea083d4fbf732ca",
+      "size": 38534
     },
     {
       "path": "github-quality-governance/scripts/gqg_profiles.py",
@@ -473,6 +478,31 @@
       "path": "github-quality-governance/templates/dependabot.yml",
       "sha256": "c4aed7cf542077ddebd4225bd9462b024643d6506768b97223fca500137ad1db",
       "size": 150
+    },
+    {
+      "path": "github-quality-governance/templates/github/ISSUE_TEMPLATE/bug-report.yml",
+      "sha256": "027aeb9a7ef9fd05c35d567f9196f16f4d934b8588cac7666b20da5b21633dd7",
+      "size": 970
+    },
+    {
+      "path": "github-quality-governance/templates/github/ISSUE_TEMPLATE/config.yml",
+      "sha256": "7a220ff5dff4c856ccc7ebe9e1999cec30291eed1569f6ec512db423af6032ca",
+      "size": 350
+    },
+    {
+      "path": "github-quality-governance/templates/github/ISSUE_TEMPLATE/feature-request.yml",
+      "sha256": "b3561f4fa8f82036effaa073061e33c1cfb98c02030bff6fe8d523bfc97ddd6f",
+      "size": 777
+    },
+    {
+      "path": "github-quality-governance/templates/github/PULL_REQUEST_TEMPLATE.ar-en.md",
+      "sha256": "96d80d0b3201a63a6d1d26410169f9f2867b91adaf546f34ed8347240887f5ad",
+      "size": 1692
+    },
+    {
+      "path": "github-quality-governance/templates/github/PULL_REQUEST_TEMPLATE.md",
+      "sha256": "d71608064d99330f51c78f557046293432c23e342f00dae69e76eeff91014710",
+      "size": 1359
     },
     {
       "path": "github-quality-governance/templates/gqg-report.example.json",

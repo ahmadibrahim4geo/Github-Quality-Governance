@@ -34,6 +34,7 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 import gqg_docs  # noqa: E402
+import gqg_pr  # noqa: E402
 import gqg_profiles  # noqa: E402
 import gqg_release  # noqa: E402
 
@@ -867,6 +868,8 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         if p.is_dir():
             for f in p.rglob("*"):
                 if f.is_file() and f.suffix in {".md", ".json", ".py", ".mjs", ".ps1", ".sh", ".html", ".css", ".yml", ".yaml", ".mdc"}:
+                    if folder == "templates" and f.name.endswith(".ar-en.md"):
+                        continue
                     check_paths.append(f)
 
     for fpath in check_paths:
@@ -1833,6 +1836,55 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_rel_pub.add_argument("--no-verify", action="store_true")
     p_rel_pub.add_argument("--repository", default=None)
 
+    p_pr = sub.add_parser("pr", help="Structured Pull Request workflow (audit, scaffold, start, verify, create, merge)")
+    pr_sub = p_pr.add_subparsers(dest="pr_action", required=True)
+
+    p_pr_aud = pr_sub.add_parser("audit", help="Read-only PR workflow readiness audit")
+    p_pr_aud.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pr_aud.add_argument("--check-remote", action="store_true")
+
+    p_pr_scf = pr_sub.add_parser("scaffold", help="Create missing .github PR/Issue templates")
+    p_pr_scf.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pr_scf.add_argument("--bilingual", choices=["ar"], default=None)
+    p_pr_scf.add_argument("--force", action="store_true")
+
+    p_pr_st = pr_sub.add_parser("start", help="Create clean topic branch and optional linked GitHub Issue")
+    p_pr_st.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pr_st.add_argument("--type", dest="branch_type", required=True)
+    p_pr_st.add_argument("--slug", required=True)
+    p_pr_st.add_argument("--issue", type=int, default=None)
+    p_pr_st.add_argument("--issue-title", default=None)
+    p_pr_st.add_argument("--issue-body", default="")
+    p_pr_st.add_argument("--base", default=None)
+    p_pr_st.add_argument("--authorized", action="store_true")
+    p_pr_st.add_argument("--execute", action="store_true")
+
+    p_pr_ver = pr_sub.add_parser("verify", help="Verify PR branch, local gates, docs, and generate evidence summary")
+    p_pr_ver.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pr_ver.add_argument("--base", default=None)
+    p_pr_ver.add_argument("--skip-preflight", action="store_true")
+
+    p_pr_cr = pr_sub.add_parser("create", help="Plan (DRY_RUN) or execute evidence-bound PR creation")
+    p_pr_cr.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pr_cr.add_argument("--title", required=True)
+    p_pr_cr.add_argument("--body", default=None)
+    p_pr_cr.add_argument("--closes", type=int, default=None)
+    p_pr_cr.add_argument("--base", default=None)
+    p_pr_cr.add_argument("--draft", action="store_true")
+    p_pr_cr.add_argument("--authorized", action="store_true")
+    p_pr_cr.add_argument("--execute", action="store_true")
+
+    p_pr_mg = pr_sub.add_parser("merge", help="Plan (DRY_RUN) or execute G10-verified PR merge and branch sync")
+    p_pr_mg.add_argument("--repo", type=Path, default=Path.cwd())
+    p_pr_mg.add_argument("--pr", type=int, required=True)
+    p_pr_mg.add_argument("--strategy", choices=["merge", "squash", "rebase"], default=None)
+    p_pr_mg.add_argument("--wait-ci", action="store_true")
+    p_pr_mg.add_argument("--delete-branch", dest="delete_branch", action="store_true", default=None)
+    p_pr_mg.add_argument("--no-delete-branch", dest="delete_branch", action="store_false")
+    p_pr_mg.add_argument("--require-workflow", action="append", default=None)
+    p_pr_mg.add_argument("--authorized", action="store_true")
+    p_pr_mg.add_argument("--execute", action="store_true")
+
     p_pre = sub.add_parser("preflight", help="Verify staged index or exact outgoing commit(s) before push")
     p_pre.add_argument("--repo", type=Path, default=Path.cwd())
     p_pre.add_argument("--staged", action="store_true")
@@ -1965,6 +2017,67 @@ def main(argv: Optional[List[str]] = None) -> int:
             )
             print(json.dumps(res, indent=2))
             return 0 if res["status"] in {"PASS", "DRY_RUN_READY"} else 1
+
+    if args.command == "pr":
+        repo = args.repo.resolve()
+        if args.pr_action == "audit":
+            res = gqg_pr.audit_pr_readiness(repo, check_remote=args.check_remote)
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        if args.pr_action == "scaffold":
+            res = gqg_pr.scaffold_github_templates(repo, skill_root, bilingual=args.bilingual, force=args.force)
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        if args.pr_action == "start":
+            res = gqg_pr.start_pr_branch(
+                repo,
+                branch_type=args.branch_type,
+                slug=args.slug,
+                issue=args.issue,
+                issue_title=args.issue_title,
+                issue_body=args.issue_body,
+                base=args.base,
+                authorized=args.authorized,
+                execute=args.execute,
+            )
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        if args.pr_action == "verify":
+            res = gqg_pr.verify_pr_branch(
+                repo,
+                skill_root,
+                base=args.base,
+                run_preflight=False if args.skip_preflight else None,
+            )
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        if args.pr_action == "create":
+            res = gqg_pr.create_pr(
+                repo,
+                skill_root,
+                title=args.title,
+                body=args.body,
+                closes=args.closes,
+                base=args.base,
+                draft=args.draft,
+                authorized=args.authorized,
+                execute=args.execute,
+            )
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        if args.pr_action == "merge":
+            res = gqg_pr.merge_pr(
+                repo,
+                pr_number=args.pr,
+                strategy=args.strategy,
+                wait_ci=args.wait_ci,
+                delete_branch=args.delete_branch,
+                authorized=args.authorized,
+                execute=args.execute,
+                require_workflow=args.require_workflow,
+            )
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
 
     if args.command == "preflight":
         res = run_preflight(args.repo.resolve(), skill_root, commits=args.commit, staged_only=args.staged)

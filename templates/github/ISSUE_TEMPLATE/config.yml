@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Project Documentation
+    url: "{{DOCS_URL}}"
+    about: Read project documentation, guides, and usage references before opening an issue.
+  - name: Security Policy
+    url: "{{SECURITY_URL}}"
+    about: Report security vulnerabilities privately according to SECURITY.md instead of public issues.
