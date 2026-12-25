@@ -947,6 +947,7 @@ def desired_adapters(version: str) -> Dict[str, str]:
         "- Local Validation Entry Point: `python scripts/quality-check.py`\n"
         "- Automatic Documentation Rule: Plan, sync, and verify `README.md` (and `index.html`, linked HTML pages, assets, and translations when HTML docs exist or are configured; skip cleanly otherwise).\n"
         "- Smart Release & Artifact Governance: Discover and verify plugins, executables (`.exe`/installers), packages, archives, versions, freshness, and SHA-256 checksums before authorized release create/update.\n"
+        "- Structured PR Workflow: Default to `Issue -> Branch -> Local Gate -> Evidence-Bound PR -> G10 CI -> Clean Merge` (`python scripts/gqg.py pr <audit|scaffold|start|verify|create|merge>`) unless direct `main` push is explicitly authorized.\n"
         "- Gates: G01-G12 with strict statuses (PASS, FAIL, BLOCKED, NOT RUN, NOT APPLICABLE, WARNING, PENDING VERIFICATION).\n"
         "- Prohibitions: Never fabricate test results, skip mandatory gates, use `--no-verify`, force-push without permission, or leak secrets.\n"
     )

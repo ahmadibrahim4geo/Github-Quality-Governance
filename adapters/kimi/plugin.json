@@ -1,6 +1,6 @@
 {
   "name": "github-quality-governance",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "GitHub Quality Governance (GQG) skill and stdio MCP tool server.",
   "skills": ".",
   "mcpServers": {

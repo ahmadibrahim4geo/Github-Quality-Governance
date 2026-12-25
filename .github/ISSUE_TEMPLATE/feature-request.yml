@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a concrete, testable governance enhancement for GQG
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement / Goal
+      description: What engineering or governance need does this feature address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design & Scope
+      description: Outline affected policies, schemas, scripts, or templates.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria & Verification Plan
+      description: How will this change be verified locally (G04-G09) and in CI (G10)?
+    validations:
+      required: true

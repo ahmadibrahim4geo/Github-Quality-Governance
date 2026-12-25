@@ -4,6 +4,15 @@ All notable changes to **GitHub Quality Governance (GQG)** are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-25
+
+### Added
+- **Structured Pull Request Workflow Policy & Config Schema (`policies/pr-workflow-policy.md`, `schemas/gqg-config.schema.json`, `quality-gates/gates.json`):** Established the PR-first engineering lifecycle (`Issue -> Branch -> Local Gate -> Evidence-Bound PR -> Remote CI (G10) -> Clean Merge -> Branch Cleanup`) with `pr_workflow` configuration (`pr_first`, backward-compatible `auto`, or explicit `direct_main_authorized`), approved branch prefixes (`feat/`, `fix/`, `docs/`, `test/`, `chore/`, `refactor/`, `ci/`), linked issue enforcement (`Closes #N`), anti-spam / zero-fake-work guards, and extended `G02`, `G09`, and `G10` gate criteria.
+- **Structured PR Workflow Engine & CLI (`scripts/gqg_pr.py`, `scripts/gqg.py pr`):** Added six deterministic subcommands—`gqg pr audit` (read-only templates/branch/prefix/rulesets readiness audit), `gqg pr scaffold` (idempotent `.github/` template scaffolding with optional `--bilingual ar`), `gqg pr start` (clean topic branch creation with optional authorized Issue creation), `gqg pr verify` (anti-spam commit/diff delta, secret scan, `docs verify`, `preflight`, and evidence-bound PR body generation), `gqg pr create` (dry-run by default; authorized push + `gh pr create` without `--no-verify` or `--force`), and `gqg pr merge` (dry-run by default; `G10` exact-`headRefOid` CI verification, `--wait-ci`, clean merge/delete-branch, fast-forward local default-branch sync, and redacted `.gqg/execution-log.jsonl` receipts).
+- **Reusable GitHub PR & Issue Templates (`templates/github/`):** Added `PULL_REQUEST_TEMPLATE.md` (English default), `PULL_REQUEST_TEMPLATE.ar-en.md` (bilingual target-repo variant), `ISSUE_TEMPLATE/bug-report.yml`, `feature-request.yml`, and dynamic `config.yml` rendered from `.gqg.json` `docs.base_url` and `SECURITY.md`.
+- **14-Mode Contract, Routing & Gate Integration (`SKILL.md`, `modes/contracts.json`, `policies/invocation-routing.md`, `policies/pre-push-policy.md`, `scripts/gqg.py`):** Preserved the formal 14-mode architecture while integrating `pr_audit`, `pr_scaffold`, `pr_start`, `pr_verify`, `pr_create`, and `pr_merge` with strict read-only vs. mutating enforcement, English/Arabic natural-language PR workflow routing with false-positive guards, and `G02` branch-policy evaluation.
+- **GQG Light v1.4.0 (`editions/gqg-light/SKILL.md`) & Automated PR Workflow Test Suite (`tests/test_v1_4_0_pr_workflow.py`):** Aligned the standalone zero-dependency Light edition with v1.4.0 Structured PR Workflow guidance and added comprehensive offline unit/integration tests covering all 6 `gqg pr` subcommands, routing, mode contracts, `G02` integration, and error branches.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
