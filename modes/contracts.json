@@ -7,7 +7,7 @@
       "category": "read_only",
       "allow_mutation": false,
       "auto_docs_sync": "verify_only",
-      "allowed_tools": ["read", "discover", "gates", "docs_plan", "docs_verify", "security_audit", "github_read"],
+      "allowed_tools": ["read", "discover", "gates", "docs_plan", "docs_verify", "security_audit", "github_read", "pr_audit"],
       "required_outputs": ["skill_banner", "commit_sha", "gate_statuses", "evidence_list"],
       "rejection_cases": ["requested_file_write_in_audit_mode", "unverified_pass_claim"]
     },
@@ -16,7 +16,7 @@
       "category": "mutating",
       "allow_mutation": true,
       "auto_docs_sync": "sync_and_verify",
-      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "hooks_install", "ci_config"],
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "hooks_install", "ci_config", "pr_audit", "pr_scaffold"],
       "required_outputs": ["skill_banner", "created_or_updated_files", "docs_sync_report", "local_verification"],
       "rejection_cases": ["missing_user_authorization", "skip_docs_sync_after_mutation"]
     },
@@ -25,7 +25,7 @@
       "category": "mutating",
       "allow_mutation": true,
       "auto_docs_sync": "sync_and_verify",
-      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "test_runner", "coverage"],
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "test_runner", "coverage", "pr_audit", "pr_scaffold", "pr_start", "pr_verify"],
       "required_outputs": ["skill_banner", "baseline_vs_after", "docs_sync_report", "test_evidence"],
       "rejection_cases": ["weakened_test_or_gate", "stale_docs_left_unsynced"]
     },
@@ -34,7 +34,7 @@
       "category": "mutating",
       "allow_mutation": true,
       "auto_docs_sync": "sync_and_verify",
-      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "test_runner", "github_read"],
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "test_runner", "github_read", "pr_audit", "pr_start", "pr_verify"],
       "required_outputs": ["skill_banner", "root_cause", "regression_test", "docs_sync_report", "reverification"],
       "rejection_cases": ["suppressed_failure_without_fix", "missing_regression_test"]
     },
@@ -43,7 +43,7 @@
       "category": "gate_check",
       "allow_mutation": false,
       "auto_docs_sync": "verify_strict_fail_on_drift",
-      "allowed_tools": ["read", "discover", "gates", "docs_verify", "preflight", "self_check"],
+      "allowed_tools": ["read", "discover", "gates", "docs_verify", "preflight", "self_check", "pr_audit", "pr_verify"],
       "required_outputs": ["skill_banner", "outgoing_ref_sha", "staged_doc_parity", "preflight_verdict"],
       "rejection_cases": ["unstaged_required_docs", "stale_cached_evidence", "dirty_unverified_ref"]
     },
@@ -52,7 +52,7 @@
       "category": "read_only",
       "allow_mutation": false,
       "auto_docs_sync": "verify_only",
-      "allowed_tools": ["read", "diff", "discover", "gates", "docs_verify", "security_audit"],
+      "allowed_tools": ["read", "diff", "discover", "gates", "docs_verify", "security_audit", "pr_audit", "pr_verify"],
       "required_outputs": ["skill_banner", "diff_findings", "docs_impact_summary", "risk_verdict"],
       "rejection_cases": ["unauthorized_mutation_during_review"]
     },
@@ -70,7 +70,7 @@
       "category": "conditional_mutating",
       "allow_mutation": false,
       "auto_docs_sync": "verify_or_sync_on_authorized_fix",
-      "allowed_tools": ["read", "discover", "workflow_audit", "github_read", "docs_verify"],
+      "allowed_tools": ["read", "discover", "workflow_audit", "github_read", "docs_verify", "pr_audit", "pr_verify", "pr_merge"],
       "required_outputs": ["skill_banner", "workflow_findings", "remote_run_sha_binding", "ci_verdict"],
       "rejection_cases": ["continue_on_error_on_required_check", "stale_commit_ci_treated_as_current"]
     },
@@ -115,7 +115,7 @@
       "category": "mutating",
       "allow_mutation": true,
       "auto_docs_sync": "sync_and_verify",
-      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "build_dist", "preflight", "self_check", "github_read"],
+      "allowed_tools": ["read", "write", "discover", "gates", "docs_plan", "docs_sync", "docs_verify", "build_dist", "preflight", "self_check", "github_read", "pr_audit", "pr_scaffold", "pr_start", "pr_verify", "pr_create", "pr_merge"],
       "required_outputs": ["skill_banner", "phased_gate_results", "docs_sync_report", "final_evidence_report"],
       "rejection_cases": ["skipped_mandatory_gate", "stale_docs", "unverified_dist"]
     },

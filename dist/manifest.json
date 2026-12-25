@@ -51,8 +51,8 @@
     },
     {
       "path": "github-quality-governance/SKILL.md",
-      "sha256": "03c2940f6b47aab62017b47c50198ded2c895410d4241a40c9b75820d170263b",
-      "size": 13248
+      "sha256": "b445593b248614d45c58b29fbd075601d7f8ee57f2cdb940f1fe9d1f1d411580",
+      "size": 13750
     },
     {
       "path": "github-quality-governance/VERSION",
@@ -316,8 +316,8 @@
     },
     {
       "path": "github-quality-governance/modes/contracts.json",
-      "sha256": "b4994677a646010609ad7b72191c3378db7228375060fd56ed9a6258b393b4ba",
-      "size": 6491
+      "sha256": "69bdf494a0e97dc7bf33ad71ef9d8fbeaa6c112ab88b372724f19370934dcaa8",
+      "size": 6783
     },
     {
       "path": "github-quality-governance/policies/agent-governance.md",
@@ -336,8 +336,8 @@
     },
     {
       "path": "github-quality-governance/policies/invocation-routing.md",
-      "sha256": "0d42ffb0a9d23229dda1592c591069d474191569d8098e454272da60ec0fcf3d",
-      "size": 4144
+      "sha256": "09bc8466b3693f057c4177c5272c3fefae03752893e2b4809e8adba7674a41b1",
+      "size": 5348
     },
     {
       "path": "github-quality-governance/policies/language-policy.md",
@@ -351,8 +351,8 @@
     },
     {
       "path": "github-quality-governance/policies/pre-push-policy.md",
-      "sha256": "b45c3e88ad92bb7b486735556ef225cae0e8955a16e31888dbce790159eab60b",
-      "size": 2494
+      "sha256": "08c7bdfb098137e1d8f98646bda6a3c2b0d01e767f64a9572f0e62913b86d03c",
+      "size": 3513
     },
     {
       "path": "github-quality-governance/policies/reporting-evidence.md",
@@ -411,8 +411,8 @@
     },
     {
       "path": "github-quality-governance/scripts/gqg.py",
-      "sha256": "857a9ed0e10881fb5e4cdb5d9ece1d301ef600505d582c02d8c8002dd82a2ba8",
-      "size": 100512
+      "sha256": "2de9fbf4c8d9d618068b64dc74c4e5b896b5e9fedd9219574992fbe46e464638",
+      "size": 101667
     },
     {
       "path": "github-quality-governance/scripts/gqg_docs.py",
@@ -426,8 +426,8 @@
     },
     {
       "path": "github-quality-governance/scripts/gqg_pr.py",
-      "sha256": "a6bf264cbd50d2c510f6bee58b5b707b1c9ec67b7eafb843cea083d4fbf732ca",
-      "size": 38534
+      "sha256": "0703d788d17a80f91267a4da862990e350df65d88522ca4e54e82dad110d6168",
+      "size": 38682
     },
     {
       "path": "github-quality-governance/scripts/gqg_profiles.py",

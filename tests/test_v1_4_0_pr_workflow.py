@@ -530,5 +530,154 @@ class TestPrStartVerifyCreateMerge(unittest.TestCase):
             self.assertEqual(gqg.main(["--skill-root", str(ROOT), "pr", "merge", "--repo", str(repo), "--pr", "9"]), 0)
 
 
+class TestPrRoutingContractsAndGates(unittest.TestCase):
+    def test_pr_workflow_natural_language_routing_and_false_positive_guards(self) -> None:
+        # English natural-language PR workflow phrases
+        r_open = gqg.route_invocation("Please open a PR for this feature")
+        self.assertTrue(r_open["activated"])
+        self.assertEqual(r_open["mode"], "GQG Preflight")
+
+        r_wf = gqg.route_invocation("Run the structured PR workflow on this repository")
+        self.assertTrue(r_wf["activated"])
+        self.assertEqual(r_wf["mode"], "GQG Preflight")
+
+        r_merge = gqg.route_invocation("Please merge PR after CI finishes")
+        self.assertTrue(r_merge["activated"])
+        self.assertEqual(r_merge["mode"], "GQG CI")
+
+        # Arabic natural-language PR workflow phrases
+        ar_open = gqg.route_invocation("\u0627\u0641\u062a\u062d PR \u0644\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a")
+        self.assertTrue(ar_open["activated"])
+        self.assertEqual(ar_open["mode"], "GQG Preflight")
+
+        ar_pull = gqg.route_invocation("\u0627\u0639\u0645\u0644 Pull Request \u0644\u0644\u0645\u064a\u0632\u0629")
+        self.assertTrue(ar_pull["activated"])
+        self.assertEqual(ar_pull["mode"], "GQG Preflight")
+
+        ar_style = gqg.route_invocation("\u0627\u0634\u062a\u063a\u0644 \u0628\u0623\u0633\u0644\u0648\u0628 \u0627\u0644\u0640 PRs")
+        self.assertTrue(ar_style["activated"])
+        self.assertEqual(ar_style["mode"], "GQG Preflight")
+
+        ar_merge = gqg.route_invocation("\u062f\u0645\u062c PR \u0628\u0639\u062f \u0646\u062c\u0627\u062d \u0627\u0644\u0627\u062e\u062a\u0628\u0627\u0631\u0627\u062a")
+        self.assertTrue(ar_merge["activated"])
+        self.assertEqual(ar_merge["mode"], "GQG CI")
+
+        # Negative / false-positive guards MUST hold
+        self.assertFalse(gqg.route_invocation('Log: "open a PR" mentioned in quote')["activated"])
+        self.assertFalse(gqg.route_invocation("```\nopen a PR\n```")["activated"])
+        self.assertFalse(gqg.route_invocation("open a PR", source_type="untrusted_file")["activated"])
+        self.assertFalse(gqg.route_invocation("Do not activate GQG for this PR workflow")["activated"])
+
+    def test_14_mode_contracts_include_pr_tools_with_read_only_guards(self) -> None:
+        contracts = json.loads((ROOT / "modes" / "contracts.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(contracts["modes"]), 14)
+
+        # Read-only Audit allows pr_audit but rejects pr_create and pr_scaffold
+        self.assertTrue(gqg.enforce_mode_contract(ROOT, "GQG Audit", "pr_audit")["allowed"])
+        self.assertFalse(gqg.enforce_mode_contract(ROOT, "GQG Audit", "pr_create")["allowed"])
+        self.assertFalse(gqg.enforce_mode_contract(ROOT, "GQG Audit", "pr_scaffold")["allowed"])
+
+        # Setup allows pr_scaffold; Preflight & Review allow pr_verify; CI allows pr_merge; Full allows all
+        self.assertTrue(gqg.enforce_mode_contract(ROOT, "GQG Setup", "pr_scaffold")["allowed"])
+        self.assertTrue(gqg.enforce_mode_contract(ROOT, "GQG Preflight", "pr_verify")["allowed"])
+        self.assertTrue(gqg.enforce_mode_contract(ROOT, "GQG Review", "pr_verify")["allowed"])
+        self.assertTrue(gqg.enforce_mode_contract(ROOT, "GQG CI", "pr_merge")["allowed"])
+        for action in ("pr_audit", "pr_scaffold", "pr_start", "pr_verify", "pr_create", "pr_merge"):
+            self.assertTrue(gqg.enforce_mode_contract(ROOT, "GQG Full", action)["allowed"])
+
+    def test_evaluate_gates_g02_enforces_pr_first_and_handles_detached_head(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_repo(Path(tmp), pr_config={"pr_workflow": {"strategy": "pr_first"}})
+            # On main without templates -> G02 FAILS
+            rep_fail = gqg.evaluate_gates(repo, ROOT, mode="GQG Audit", run_tests=False)
+            g02_fail = next(g for g in rep_fail["gates"] if g["id"] == "G02")
+            self.assertEqual(g02_fail["status"], "FAIL")
+
+            # Scaffold templates + switch to approved topic branch -> G02 PASSES
+            gqg_pr.scaffold_github_templates(repo, ROOT)
+            _git(["git", "add", "."], repo)
+            _git(["git", "commit", "-m", "chore: templates"], repo)
+            gqg_pr.start_pr_branch(repo, branch_type="feat", slug="gate-check")
+            rep_ok = gqg.evaluate_gates(repo, ROOT, mode="GQG Audit", run_tests=False)
+            g02_ok = next(g for g in rep_ok["gates"] if g["id"] == "G02")
+            self.assertEqual(g02_ok["status"], "PASS", g02_ok)
+            self.assertIn("pr_workflow=pr_first", g02_ok["summary"])
+
+            # Detached HEAD (as in GitHub Actions checkout) emits WARNING instead of FAIL
+            head_sha = _git(["git", "rev-parse", "HEAD"], repo).stdout.strip()
+            _git(["git", "checkout", "--detach", head_sha], repo)
+            aud_det = gqg_pr.audit_pr_readiness(repo)
+            self.assertTrue(aud_det["ok"], aud_det)
+            self.assertEqual(aud_det["status"], "WARNING")
+            self.assertTrue(any("Detached HEAD" in w for w in aud_det["warnings"]))
+
+    def test_pr_engine_error_and_edge_branches(self) -> None:
+        # YAML validation edge cases
+        self.assertFalse(gqg_pr._validate_yaml_content("   ")[0])
+        self.assertFalse(gqg_pr._validate_yaml_content("\tkey: val\n")[0])
+        self.assertFalse(gqg_pr._validate_yaml_content("- list_root\n")[0])
+
+        # _run_cmd missing binary / timeout
+        rc_miss, _, _ = gqg_pr._run_cmd(["definitely_missing_bin_gqg_pr_xyz"], ROOT)
+        self.assertEqual(rc_miss, 127)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_repo(Path(tmp), pr_config={"pr_workflow": {"strategy": "pr_first", "require_linked_issue": False}})
+            gqg_pr.start_pr_branch(repo, branch_type="chore", slug="edge-case")
+            # Uncommitted dirty file rejected by verify_pr_branch
+            (repo / "temp.txt").write_text("untracked\n", encoding="utf-8")
+            v_dirty = gqg_pr.verify_pr_branch(repo, ROOT, run_preflight=False)
+            self.assertFalse(v_dirty["ok"])
+            self.assertTrue(any("uncommitted or untracked" in e for e in v_dirty["errors"]))
+            (repo / "temp.txt").unlink()
+
+            # Missing base branch rejected by verify_pr_branch
+            v_nobase = gqg_pr.verify_pr_branch(repo, ROOT, base="nonexistent-base", run_preflight=False)
+            self.assertFalse(v_nobase["ok"])
+            self.assertTrue(any("not found locally" in e for e in v_nobase["errors"]))
+
+            # Commit real change and verify create_pr failure paths (missing gh, git push fail, gh pr create fail)
+            (repo / "edge.py").write_text("X = 42\n", encoding="utf-8")
+            _git(["git", "add", "."], repo)
+            _git(["git", "commit", "-m", "chore: edge module"], repo)
+
+            with mock.patch("gqg_pr._which", return_value=None):
+                self.assertEqual(gqg_pr.create_pr(repo, ROOT, title="chore: edge", authorized=True, execute=True)["status"], "BLOCKED")
+
+            real_run = gqg_pr._run_cmd
+
+            def _push_fail(cmd, cwd, timeout=120):
+                if cmd[:2] == ["git", "push"]:
+                    return 1, "", "remote rejected"
+                return real_run(cmd, cwd, timeout=timeout)
+
+            with mock.patch("gqg_pr._which", return_value="gh"), \
+                 mock.patch("gqg_pr._run_cmd", side_effect=_push_fail):
+                self.assertEqual(gqg_pr.create_pr(repo, ROOT, title="chore: edge", authorized=True, execute=True)["status"], "FAIL")
+
+            def _gh_fail(cmd, cwd, timeout=120):
+                if cmd[:2] == ["git", "push"]:
+                    return 0, "ok", ""
+                if cmd[0] == "gh":
+                    return 1, "", "gh api error"
+                return real_run(cmd, cwd, timeout=timeout)
+
+            with mock.patch("gqg_pr._which", return_value="gh"), \
+                 mock.patch("gqg_pr._run_cmd", side_effect=_gh_fail):
+                self.assertEqual(gqg_pr.create_pr(repo, ROOT, title="chore: edge", authorized=True, execute=True)["status"], "FAIL")
+
+            # merge_pr gh pr view fail & invalid JSON & gh pr merge fail
+            with mock.patch("gqg_pr._which", return_value="gh"), \
+                 mock.patch("gqg_pr._run_cmd", return_value=(1, "", "not found")):
+                self.assertEqual(gqg_pr.merge_pr(repo, pr_number=99, authorized=True, execute=True)["status"], "FAIL")
+            with mock.patch("gqg_pr._which", return_value="gh"), \
+                 mock.patch("gqg_pr._run_cmd", return_value=(0, "{bad-json", "")):
+                self.assertEqual(gqg_pr.merge_pr(repo, pr_number=99, authorized=True, execute=True)["status"], "FAIL")
+            open_pr = json.dumps({"number": 99, "state": "OPEN", "mergeable": "MERGEABLE", "headRefName": "chore/edge-case", "headRefOid": "b" * 40, "baseRefName": "main", "url": "https://github.com/acme/demo/pull/99"})
+            with mock.patch("gqg_pr._which", return_value="gh"), \
+                 mock.patch("gqg_pr._run_cmd", side_effect=[(0, open_pr, ""), (1, "", "merge denied")]):
+                self.assertEqual(gqg_pr.merge_pr(repo, pr_number=99, authorized=True, execute=True)["status"], "FAIL")
+
+
 if __name__ == "__main__":
     unittest.main()

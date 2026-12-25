@@ -22,7 +22,15 @@
 - A project does NOT need all future roadmap features completed to push an update; it needs the current task scope complete, existing functionality intact, and zero new regressions.
 - If a required check cannot run locally (e.g., Linux/macOS matrix job on a Windows workstation, or external integration environment), push to an isolated development branch or Draft PR while keeping merge and deployment strictly **BLOCKED** until remote CI completes and passes.
 
-## 3. Git Hook Guardrails vs. Server Protection
+## 3. Feature Branch vs. Direct `main` Push Policy (`pr_workflow`)
+
+- **Topic Branches (`refs/heads/feat/*`, `fix/*`, `docs/*`, `test/*`, `chore/*`, `refactor/*`, `ci/*`):** Pre-push validation verifies exact outgoing commit SHAs (`gqg preflight --commit HEAD`), `docs verify`, non-empty commit delta, and PR readiness (`gqg pr verify`).
+- **Direct Push to `main`/`master`:**
+  - When `pr_workflow.strategy == "pr_first"` (and `allow_direct_main_push` is `false`), GQG flags or blocks direct work and pushes on `main`/`master` and directs the workflow through `gqg pr start` -> `gqg pr verify` -> `gqg pr create` -> `G10 CI` -> `gqg pr merge`.
+  - When `pr_workflow.strategy == "direct_main_authorized"` (explicitly configured by the repository owner in `.gqg.json` or `AGENTS.md`), direct pushes to `main` are permitted only after `G01`–`G09` pass locally.
+  - When `pr_workflow` is omitted (`strategy == "auto"`), GQG emits a non-blocking advisory recommending topic branches without breaking legacy repositories.
+
+## 4. Git Hook Guardrails vs. Server Protection
 
 - Local `.githooks/pre-commit` and `.githooks/pre-push` provide fast early feedback and inspect exact outgoing commits/refs.
 - **Explicit Limitation:** Local Git hooks can be skipped with `--no-verify`, may not be installed on fresh clones, and do not execute on GitHub web/API edits. Therefore, server-side **GitHub Rulesets / Branch Protection** with **Required Status Checks** are mandatory for enforceable merge protection.
