@@ -458,11 +458,56 @@ def discover_project(repo_path: Path, skill_root: Path) -> Dict[str, Any]:
     }
 
 
+def _is_gqg_project(repo_path: Path) -> bool:
+    skill = repo_path / "SKILL.md"
+    return (
+        skill.is_file()
+        and (repo_path / "quality-gates" / "gates.json").is_file()
+        and (repo_path / "profiles" / "profiles.json").is_file()
+        and re.search(r"^name:[ \t]*github-quality-governance[ \t]*$", read_text(skill), re.MULTILINE) is not None
+    )
+
+
+def _defensive_fixture_locations(repo_path: Path) -> set[str]:
+    config = repo_path / ".gqg.json"
+    if not config.is_file():
+        return set()
+    try:
+        data = read_json(config)
+    except (OSError, ValueError):
+        return set()  # Invalid configuration is reported by the structural gate.
+    locations = data.get("audited_defensive_fixtures", []) if isinstance(data, dict) else []
+    return {value for value in locations if isinstance(value, str)} if isinstance(locations, list) else set()
+
+
+def _is_defensive_fixture(rel: str, lines: List[str], line_no: int) -> bool:
+    parts = Path(rel).parts
+    line = lines[line_no - 1]
+    if "fixtures" in parts[:-1] and parts[0] in {"tests", "benchmarks"} and rel.endswith(".jsonl"):
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            return False
+        return isinstance(row, dict) and ("input" in row or "payload" in row)
+    if "tests" not in parts[:-1] or not rel.endswith((".test.js", ".test.mjs")):
+        return False
+    match = re.fullmatch(
+        r"""\s*const\s+(\w+)\s*=\s*detectPromptInjection\(\s*(['"])(?:(?!\2)[^\\]|\\.)*\2\s*\);?\s*""",
+        line,
+    )
+    if not match:
+        return False
+    assertion = f"assert.equal({match.group(1)}.injection_detected, true)"
+    return any(candidate.strip().rstrip(";") == assertion for candidate in lines[line_no:line_no + 5])
+
+
 def scan_secrets_and_injections(repo_path: Path, ignore_dirs: List[str]) -> Dict[str, Any]:
     files = _collect_repo_files(repo_path, ignore_dirs)
     secret_findings: List[Dict[str, Any]] = []
     injection_findings: List[Dict[str, Any]] = []
-    is_gqg_self = (repo_path / "SKILL.md").exists() and (repo_path / "quality-gates" / "gates.json").exists()
+    defensive_findings: List[Dict[str, Any]] = []
+    reviewed_fixtures = _defensive_fixture_locations(repo_path)
+    is_gqg_self = _is_gqg_project(repo_path)
 
     skip_ext = {".zip", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".pdf"}
     for fpath in files:
@@ -477,8 +522,10 @@ def scan_secrets_and_injections(repo_path: Path, ignore_dirs: List[str]) -> Dict
         except OSError:
             continue
 
-        for line_no, line in enumerate(content.splitlines(), start=1):
-            if "GQG_ALLOW_PLACEHOLDER" in line or "EXAMPLE_ONLY" in line:
+        lines = content.splitlines()
+        for line_no, line in enumerate(lines, start=1):
+            defensive_fixture = f"{rel}:{line_no}" in reviewed_fixtures and _is_defensive_fixture(rel, lines, line_no)
+            if not defensive_fixture and ("GQG_ALLOW_PLACEHOLDER" in line or "EXAMPLE_ONLY" in line):
                 continue
             for label, pat in SECRET_PATTERNS:
                 if pat.search(line):
@@ -487,13 +534,15 @@ def scan_secrets_and_injections(repo_path: Path, ignore_dirs: List[str]) -> Dict
                     )
             for pat in INJECTION_PATTERNS:
                 if pat.search(line) and not rel.startswith("policies/"):
-                    injection_findings.append(
+                    findings = defensive_findings if defensive_fixture else injection_findings
+                    findings.append(
                         {"type": "prompt_injection_pattern", "file": rel, "line": line_no}
                     )
 
     return {
         "secret_findings": secret_findings,
         "injection_findings": injection_findings,
+        "defensive_fixture_findings": defensive_findings,
         "clean": len(secret_findings) == 0 and len(injection_findings) == 0,
     }
 
@@ -768,7 +817,7 @@ def parse_skill_frontmatter(skill_md: Path) -> Tuple[Optional[Dict[str, Any]], s
     return data, body, errors
 
 
-def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
+def validate_skill(skill_root: Path, strict: bool = False, *, gqg_policy: bool = True) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
     skill_md = skill_root / "SKILL.md"
@@ -778,7 +827,7 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
     fm, body, parse_errors = parse_skill_frontmatter(skill_md)
     errors.extend(parse_errors)
 
-    version = get_gqg_version(skill_root)
+    version = get_gqg_version(skill_root) if gqg_policy else gqg_docs.extract_project_facts(skill_root)["dev_version"]
 
     if fm:
         name = str(fm.get("name", ""))
@@ -801,85 +850,87 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
         meta = fm.get("metadata") or {}
         if isinstance(meta, dict):
             fm_ver = str(meta.get("version", ""))
-            if fm_ver and fm_ver != version:
-                errors.append(f"Version mismatch: SKILL.md metadata.version ({fm_ver}) != VERSION ({version}).")
+            if fm_ver and version and fm_ver != version:
+                source = "VERSION" if gqg_policy else "the target project version"
+                errors.append(f"Version mismatch: SKILL.md metadata.version ({fm_ver}) != {source} ({version}).")
         elif strict:
             warnings.append("metadata block missing or non-dict in SKILL.md.")
 
-    # Check strict version parity across current-state files (preserving historical entries)
-    banner_m = re.search(r"GitHub Quality Governance \(GQG\) v([0-9]+\.[0-9]+\.[0-9]+[^\s`]*)", body)
-    if banner_m and banner_m.group(1) != version:
-        errors.append(f"Version mismatch: SKILL.md banner v{banner_m.group(1)} != VERSION ({version}).")
+    if gqg_policy:
+        # Check strict version parity across current-state files (preserving historical entries)
+        banner_m = re.search(r"GitHub Quality Governance \(GQG\) v([0-9]+\.[0-9]+\.[0-9]+[^\s`]*)", body)
+        if banner_m and banner_m.group(1) != version:
+            errors.append(f"Version mismatch: SKILL.md banner v{banner_m.group(1)} != VERSION ({version}).")
 
-    agents_md = skill_root / "AGENTS.md"
-    if agents_md.exists():
-        agents_txt = read_text(agents_md)
-        ag_m = re.search(r"`github-quality-governance`,\s*`V([0-9]+\.[0-9]+\.[0-9]+[^`]*)`", agents_txt)
-        if not ag_m:
-            errors.append("AGENTS.md missing canonical version header `V<version>`.")
-        elif ag_m.group(1) != version:
-            errors.append(f"Version mismatch: AGENTS.md V{ag_m.group(1)} != VERSION ({version}).")
+        agents_md = skill_root / "AGENTS.md"
+        if agents_md.exists():
+            agents_txt = read_text(agents_md)
+            ag_m = re.search(r"`github-quality-governance`,\s*`V([0-9]+\.[0-9]+\.[0-9]+[^`]*)`", agents_txt)
+            if not ag_m:
+                errors.append("AGENTS.md missing canonical version header `V<version>`.")
+            elif ag_m.group(1) != version:
+                errors.append(f"Version mismatch: AGENTS.md V{ag_m.group(1)} != VERSION ({version}).")
 
-    readme = skill_root / "README.md"
-    if readme.exists():
-        readme_txt = read_text(readme)
-        rm_m = re.search(r"\*\*Version:\*\*\s*`([0-9]+\.[0-9]+\.[0-9]+[^`]*)`", readme_txt)
-        if not rm_m:
-            warnings.append("README.md missing **Version:** `<version>` line.")
-        elif rm_m.group(1) != version:
-            errors.append(f"Version mismatch: README.md Version {rm_m.group(1)} != VERSION ({version}).")
+        readme = skill_root / "README.md"
+        if readme.exists():
+            readme_txt = read_text(readme)
+            rm_m = re.search(r"\*\*Version:\*\*\s*`([0-9]+\.[0-9]+\.[0-9]+[^`]*)`", readme_txt)
+            if not rm_m:
+                warnings.append("README.md missing **Version:** `<version>` line.")
+            elif rm_m.group(1) != version:
+                errors.append(f"Version mismatch: README.md Version {rm_m.group(1)} != VERSION ({version}).")
 
-    changelog = skill_root / "CHANGELOG.md"
-    if changelog.exists():
-        cl_txt = read_text(changelog)
-        if f"## [{version}]" not in cl_txt:
-            errors.append(f"CHANGELOG.md missing section header '## [{version}]'.")
+        changelog = skill_root / "CHANGELOG.md"
+        if changelog.exists():
+            cl_txt = read_text(changelog)
+            if f"## [{version}]" not in cl_txt:
+                errors.append(f"CHANGELOG.md missing section header '## [{version}]'.")
 
-    reg_path = skill_root / "compatibility" / "registry.json"
-    if reg_path.exists():
-        try:
-            reg_data = read_json(reg_path)
-            if str(reg_data.get("version", "")) != version:
-                errors.append(f"Version mismatch: compatibility/registry.json ({reg_data.get('version')}) != VERSION ({version}).")
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"Invalid compatibility/registry.json: {exc}")
+        reg_path = skill_root / "compatibility" / "registry.json"
+        if reg_path.exists():
+            try:
+                reg_data = read_json(reg_path)
+                if str(reg_data.get("version", "")) != version:
+                    errors.append(f"Version mismatch: compatibility/registry.json ({reg_data.get('version')}) != VERSION ({version}).")
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"Invalid compatibility/registry.json: {exc}")
 
-    mcp_path = skill_root / "integrations" / "mcp" / "gqg_mcp_manifest.json"
-    if mcp_path.exists():
-        try:
-            mcp_data = read_json(mcp_path)
-            if str(mcp_data.get("version", "")) != version:
-                errors.append(f"Version mismatch: gqg_mcp_manifest.json ({mcp_data.get('version')}) != VERSION ({version}).")
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"Invalid gqg_mcp_manifest.json: {exc}")
+        mcp_path = skill_root / "integrations" / "mcp" / "gqg_mcp_manifest.json"
+        if mcp_path.exists():
+            try:
+                mcp_data = read_json(mcp_path)
+                if str(mcp_data.get("version", "")) != version:
+                    errors.append(f"Version mismatch: gqg_mcp_manifest.json ({mcp_data.get('version')}) != VERSION ({version}).")
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"Invalid gqg_mcp_manifest.json: {exc}")
 
-    docs_index = skill_root / "docs" / "index.html"
-    if docs_index.exists():
-        di_txt = read_text(docs_index)
-        badge_m = re.search(r'data-en="V([0-9]+\.[0-9]+\.[0-9]+[^"\s]*)\b', di_txt)
-        if badge_m and badge_m.group(1) != version:
-            errors.append(f"Version mismatch: docs/index.html badge V{badge_m.group(1)} != VERSION ({version}).")
+        docs_index = skill_root / "docs" / "index.html"
+        if docs_index.exists():
+            di_txt = read_text(docs_index)
+            badge_m = re.search(r'data-en="V([0-9]+\.[0-9]+\.[0-9]+[^"\s]*)\b', di_txt)
+            if badge_m and badge_m.group(1) != version:
+                errors.append(f"Version mismatch: docs/index.html badge V{badge_m.group(1)} != VERSION ({version}).")
 
-    # English-only policy check across core skill artifacts (no Arabic Unicode block U+0600..U+06FF)
-    arabic_re = re.compile(r"[\u0600-\u06FF]")
-    check_paths = [
-        skill_root / "SKILL.md",
-        skill_root / "AGENTS.md",
-        skill_root / "README.md",
-        skill_root / "CHANGELOG.md",
-    ]
-    for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers", "schemas", "templates"]:
-        p = skill_root / folder
-        if p.is_dir():
-            for f in p.rglob("*"):
-                if f.is_file() and f.suffix in {".md", ".json", ".py", ".mjs", ".ps1", ".sh", ".html", ".css", ".yml", ".yaml", ".mdc"}:
-                    if folder == "templates" and f.name.endswith(".ar-en.md"):
-                        continue
-                    check_paths.append(f)
+        # English-only policy check across core skill artifacts (no Arabic Unicode block U+0600..U+06FF)
+        arabic_re = re.compile(r"[\u0600-\u06FF]")
+        check_paths = [
+            skill_root / "SKILL.md",
+            skill_root / "AGENTS.md",
+            skill_root / "README.md",
+            skill_root / "CHANGELOG.md",
+        ]
+        for folder in ["policies", "quality-gates", "profiles", "compatibility", "adapters", "integrations", "scripts", "installers", "schemas", "templates"]:
+            p = skill_root / folder
+            if p.is_dir():
+                for f in p.rglob("*"):
+                    if f.is_file() and f.suffix in {".md", ".json", ".py", ".mjs", ".ps1", ".sh", ".html", ".css", ".yml", ".yaml", ".mdc"}:
+                        if folder == "templates" and f.name.endswith(".ar-en.md"):
+                            continue
+                        check_paths.append(f)
 
-    for fpath in check_paths:
-        if fpath.exists() and arabic_re.search(read_text(fpath)):
-            errors.append(f"Language policy violation (non-English script found): {fpath.relative_to(skill_root).as_posix()}")
+        for fpath in check_paths:
+            if fpath.exists() and arabic_re.search(read_text(fpath)):
+                errors.append(f"Language policy violation (non-English script found): {fpath.relative_to(skill_root).as_posix()}")
 
     # Relative markdown links check in SKILL.md, AGENTS.md, README.md, README.ar.md
     for doc in [skill_root / "SKILL.md", skill_root / "AGENTS.md", skill_root / "README.md", skill_root / "README.ar.md"]:
@@ -896,7 +947,7 @@ def validate_skill(skill_root: Path, strict: bool = False) -> Dict[str, Any]:
 
     # Gates & profiles count verification
     gates_file = skill_root / "quality-gates" / "gates.json"
-    if gates_file.exists():
+    if gqg_policy and gates_file.exists():
         gates_data = read_json(gates_file)
         if len(gates_data.get("gates", [])) != 12:
             errors.append(f"Expected 12 quality gates, found {len(gates_data.get('gates', []))}.")
@@ -1410,12 +1461,16 @@ def _check_code_integrity(repo_path: Path, ignore_dirs: List[str], skill_val: Op
         except Exception as exc:  # noqa: BLE001
             errors.append(f"Invalid JSON in {jf.relative_to(repo_path).as_posix()}: {exc}")
 
+    compile_errors = []
     for pf in py_files:
-        rc, _, err = run_cmd([sys.executable, "-m", "py_compile", str(pf)], repo_path, timeout=30)
-        if rc != 0:
-            errors.append(f"Python syntax error in {pf.relative_to(repo_path).as_posix()}: {err.strip()}")
+        relative = pf.relative_to(repo_path).as_posix()
+        try:
+            compile(pf.read_bytes(), relative, "exec")
+        except (OSError, SyntaxError, ValueError) as exc:
+            compile_errors.append(f"Python compilation failed in {relative}: {exc}")
     if py_files:
-        cmds.append({"command": f"python -m py_compile ({len(py_files)} files)", "exit_code": 0 if not errors else 1})
+        cmds.append({"command": f"Python compile() ({len(py_files)} files)", "exit_code": int(bool(compile_errors))})
+    errors.extend(compile_errors)
 
     if errors:
         return "FAIL", "; ".join(errors[:5]), cmds
@@ -1444,8 +1499,8 @@ def evaluate_gates(
     security_findings = sec["secret_findings"] + sec["injection_findings"] + wf_audit.get("findings", [])
 
     # Self-governance checks if running against GQG itself
-    is_self = (repo_path / "SKILL.md").exists() and (repo_path / "quality-gates" / "gates.json").exists()
-    skill_val = validate_skill(repo_path, strict=True) if (repo_path / "SKILL.md").exists() else None
+    is_self = _is_gqg_project(repo_path)
+    skill_val = validate_skill(repo_path, strict=True, gqg_policy=is_self) if (repo_path / "SKILL.md").exists() else None
 
     g03_status, g03_summary, g03_cmds = _check_code_integrity(repo_path, profiles_cfg["ignore_directories"], skill_val)
     executed_commands.extend(g03_cmds)
@@ -1454,7 +1509,11 @@ def evaluate_gates(
     g04_summary = "Tests not executed in read-only audit."
     module_results: List[Dict[str, Any]] = []
     if run_tests and mode != "GQG Audit":
-        g04_res = gqg_profiles.evaluate_test_gate(repo_path, profiles, is_self=is_self, ignore_dirs=profiles_cfg["ignore_directories"])
+        project_facts = gqg_docs.extract_project_facts(repo_path, profiles)
+        g04_res = gqg_profiles.evaluate_test_gate(
+            repo_path, profiles, is_self=is_self, ignore_dirs=profiles_cfg["ignore_directories"],
+            native_quality_entry=not is_self and project_facts.get("quickstart_cmd") == "python scripts/quality-check.py",
+        )
         g04_status = g04_res["status"]
         g04_summary = g04_res["summary"]
         passed_tests = g04_res["passed"]
@@ -1483,6 +1542,7 @@ def evaluate_gates(
         is_self=is_self,
         run_builds=(run_tests and mode != "GQG Audit"),
         g03_status=g03_status,
+        python_compile_status=("PASS" if g03_cmds[0]["exit_code"] == 0 else "FAIL") if g03_cmds else None,
         ignore_dirs=profiles_cfg["ignore_directories"],
     )
     executed_commands.extend(g06_cmds)
@@ -1560,7 +1620,7 @@ def evaluate_gates(
         {"id": "G02", "name": "Requirements and Scope Validation", "status": g02_status, "summary": g02_summary},
         {"id": "G03", "name": "Code and Change Integrity", "status": g03_status, "summary": g03_summary},
         {"id": "G04", "name": "Functional and Automated Testing", "status": g04_status, "summary": g04_summary},
-        {"id": "G05", "name": "Security and Dependency Validation", "status": g05_status, "summary": f"Secrets={len(sec['secret_findings'])}, WorkflowFindings={len(wf_audit.get('findings', []))}, {dep_note}"},
+        {"id": "G05", "name": "Security and Dependency Validation", "status": g05_status, "summary": f"Secrets={len(sec['secret_findings'])}, PromptInjectionFindings={len(sec['injection_findings'])}, ReviewedDefensiveFixtures={len(sec['defensive_fixture_findings'])}, WorkflowFindings={len(wf_audit.get('findings', []))}, {dep_note}"},
         {"id": "G06", "name": "Build and Runtime Validation", "status": g06_status, "summary": g06_summary},
         {"id": "G07", "name": "Package and Artifact Integrity", "status": g07_status, "summary": g07_summary},
         {"id": "G08", "name": "Documentation and Version Consistency", "status": g08_status, "summary": g08_summary},
@@ -1615,6 +1675,8 @@ def evaluate_gates(
         "remediation_actions": [],
         "modified_files": git_info["status_lines"],
         "security_findings": security_findings,
+        "defensive_fixture_findings": sec["defensive_fixture_findings"],
+        "dependency_audit": dep_audit,
         "package_integrity": pkg_integrity,
         "docs_verification": {
             "ok": docs_res["ok"],
@@ -1689,6 +1751,25 @@ def _export_git_tree(repo_path: Path, tree: str, target: Path) -> None:
         archive.extractall(target)
 
 
+def _checkout_exact_commit(repo_path: Path, sha: str, ref: str, target: Path) -> None:
+    """Give target tests Git metadata without reusing the source index, hooks or filters."""
+    local_git_vars = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"], cwd=repo_path, capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    env = {key: value for key, value in os.environ.items() if key not in local_git_vars}
+    env.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull})
+    branch_rc, branch, _ = run_cmd(["git", "rev-parse", "--symbolic-full-name", ref], repo_path)
+    branch = branch.strip().removeprefix("refs/heads/") if branch_rc == 0 and branch.strip().startswith("refs/heads/") else ""
+    checkout = ["switch", "-c", branch, sha] if branch else ["switch", "--detach", sha]
+    commands = [
+        ["init", "--quiet", "--template="],
+        ["-c", "protocol.file.allow=always", "fetch", "--quiet", "--depth=1", "--no-tags", "--no-recurse-submodules", "--", str(repo_path), sha],
+        ["-c", "core.autocrlf=false", *checkout],
+    ]
+    for command in commands:
+        subprocess.run(["git", *command], cwd=target, env=env, capture_output=True, check=True, timeout=120)
+
+
 def run_preflight(
     repo_path: Path,
     skill_root: Path,
@@ -1734,10 +1815,10 @@ def run_preflight(
             export_dir = Path(tmp) / "export"
             export_dir.mkdir(parents=True, exist_ok=True)
             try:
-                _export_git_tree(repo_path, exact_sha, export_dir)
-            except (OSError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+                _checkout_exact_commit(repo_path, exact_sha, ref, export_dir)
+            except (OSError, subprocess.SubprocessError) as exc:
                 all_ok = False
-                commit_reports.append({"ref": ref, "commit_sha": exact_sha, "ok": False, "error": f"git archive failed: {exc}"})
+                commit_reports.append({"ref": ref, "commit_sha": exact_sha, "ok": False, "error": f"Isolated Git checkout failed: {exc}"})
                 continue
             report = evaluate_gates(export_dir, skill_root, mode="GQG Preflight", run_tests=True)
             passed = report["readiness_status"] in {"READY FOR PUSH", "READY FOR LOCAL COMMIT"}
@@ -1749,6 +1830,10 @@ def run_preflight(
                 "ok": passed,
                 "readiness_status": report["readiness_status"],
                 "gates": report["gates"],
+                "test_results": report["test_results"],
+                "module_results": report["module_results"],
+                "defensive_fixture_findings": report["defensive_fixture_findings"],
+                "dependency_audit": report["dependency_audit"],
             })
 
     return {

@@ -31,6 +31,7 @@ def _init_repo(
     pr_config: dict | None = None,
     with_bare_remote: bool = False,
     with_workflow: bool = False,
+    with_templates: bool = False,
 ) -> Path:
     repo = root / "repo"
     repo.mkdir(parents=True, exist_ok=True)
@@ -47,6 +48,10 @@ def _init_repo(
     )
     if pr_config is not None:
         (repo / ".gqg.json").write_text(json.dumps(pr_config, indent=2) + "\n", encoding="utf-8")
+    if with_templates:
+        result = gqg_pr.scaffold_github_templates(repo, ROOT)
+        if not result["ok"]:
+            raise AssertionError(result)
     if with_workflow:
         wf = repo / ".github" / "workflows"
         wf.mkdir(parents=True, exist_ok=True)
@@ -298,7 +303,7 @@ class TestPrStartVerifyCreateMerge(unittest.TestCase):
 
     def test_verify_rejects_main_empty_secret_and_bad_docs_then_passes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            repo = _init_repo(Path(tmp), pr_config={"pr_workflow": {"strategy": "pr_first"}})
+            repo = _init_repo(Path(tmp), pr_config={"pr_workflow": {"strategy": "pr_first"}}, with_templates=True)
 
             # On main -> FAIL
             v_main = gqg_pr.verify_pr_branch(repo, ROOT)
@@ -355,6 +360,7 @@ class TestPrStartVerifyCreateMerge(unittest.TestCase):
                 Path(tmp),
                 pr_config={"pr_workflow": {"strategy": "pr_first", "require_linked_issue": True}},
                 with_bare_remote=True,
+                with_templates=True,
             )
             gqg_pr.start_pr_branch(repo, branch_type="feat", slug="add-sub")
             (repo / "app.py").write_text(
@@ -622,7 +628,8 @@ class TestPrRoutingContractsAndGates(unittest.TestCase):
         self.assertEqual(rc_miss, 127)
 
         with tempfile.TemporaryDirectory() as tmp:
-            repo = _init_repo(Path(tmp), pr_config={"pr_workflow": {"strategy": "pr_first", "require_linked_issue": False}})
+            repo = _init_repo(Path(tmp), pr_config={"pr_workflow": {"strategy": "pr_first", "require_linked_issue": False}},
+                              with_templates=True)
             gqg_pr.start_pr_branch(repo, branch_type="chore", slug="edge-case")
             # Uncommitted dirty file rejected by verify_pr_branch
             (repo / "temp.txt").write_text("untracked\n", encoding="utf-8")

@@ -100,11 +100,16 @@ class TestCoverageDeep(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "requirements.txt").write_text("flask==3.0.0\n", encoding="utf-8")
-            with mock.patch("shutil.which", return_value="pip-audit"):
-                with mock.patch("gqg_profiles._run_tool", return_value=(0, "", "")):
+            tools = {"pip-audit": "pip-audit"}
+            packages = {"dependencies": [{"name": "flask", "version": "3.0.0", "vulns": []}]}
+            with mock.patch("shutil.which", side_effect=tools.get):
+                with mock.patch("gqg_profiles._run_tool", return_value=(0, json.dumps(packages), "")):
                     self.assertEqual(gqg_profiles.audit_dependencies(root, ["requirements.txt"], False)["status"], "PASS")
-                with mock.patch("gqg_profiles._run_tool", return_value=(1, "", "vuln")):
+                packages["dependencies"][0]["vulns"] = [{"id": "TEST-ADVISORY"}]
+                with mock.patch("gqg_profiles._run_tool", return_value=(1, json.dumps(packages), "")):
                     self.assertEqual(gqg_profiles.audit_dependencies(root, ["requirements.txt"], False)["status"], "FAIL")
+                with mock.patch("gqg_profiles._run_tool", return_value=(0, "", "")):
+                    self.assertEqual(gqg_profiles.audit_dependencies(root, ["requirements.txt"], False)["status"], "BLOCKED")
 
             (root / "package.json").write_text('{"name":"n","dependencies":{"a":"1.0"},"scripts":{"build":"vite","test":"node --test"}}', encoding="utf-8")
             with mock.patch("shutil.which", return_value="npm"):

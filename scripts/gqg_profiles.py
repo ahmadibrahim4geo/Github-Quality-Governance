@@ -107,10 +107,14 @@ def detect_dependency_manifests(repo_path: Path, is_self: bool) -> List[str]:
     """Detect non-empty third-party dependency manifests requiring CVE audit."""
     if is_self:
         return []
-    found: List[str] = []
+    found: List[str] = [
+        path.name for path in repo_path.glob("requirements*.txt")
+        if path.is_file() and any(
+            line.strip() and not line.lstrip().startswith("#")
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
+        )
+    ]
     for req in [
-        "requirements.txt",
-        "requirements-dev.txt",
         "Pipfile.lock",
         "poetry.lock",
         "package-lock.json",
@@ -137,6 +141,68 @@ def detect_dependency_manifests(repo_path: Path, is_self: bool) -> List[str]:
     return sorted(set(found))
 
 
+def _audit_python_requirements(repo_path: Path, manifests: List[str]) -> Dict[str, Any]:
+    pins: set[tuple[str, str]] = set()
+    unresolved: set[str] = set()
+    root = repo_path.resolve()
+    for name in manifests:
+        path = repo_path / name
+        if not path.resolve().is_relative_to(root):
+            unresolved.add(name)
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.split("#", 1)[0].strip()
+            if not line:
+                continue
+            include = re.fullmatch(r"(?:-r|--requirement)\s+(\S+)", line)
+            if include and include.group(1) in manifests:
+                continue
+            pin = re.fullmatch(r"([A-Za-z0-9][A-Za-z0-9._-]*)==([A-Za-z0-9][A-Za-z0-9.!+_-]*)", line)
+            if pin:
+                pins.add((re.sub(r"[-_.]+", "-", pin.group(1)).lower(), pin.group(2)))
+            else:
+                unresolved.add(name)
+
+    result: Dict[str, Any] = {"status": "BLOCKED", "manifests": manifests, "audited_pins": 0, "unresolved_manifests": sorted(unresolved)}
+    if not pins:
+        return {**result, "note": "Requirements have no auditable exact pins."}
+    osv = shutil.which("osv-scanner")
+    pip_audit = None if osv else shutil.which("pip-audit")
+    if not (osv or pip_audit):
+        return {**result, "note": "Pinned requirements require osv-scanner or pip-audit."}
+
+    with tempfile.TemporaryDirectory(prefix="gqg-requirements-") as tmp:
+        snapshot = Path(tmp) / "requirements.txt"
+        snapshot.write_text("".join(f"{name}=={version}\n" for name, version in sorted(pins)), encoding="utf-8")
+        if osv:
+            command = [osv, "scan", "source", "--lockfile", str(snapshot), "--no-resolve", "--all-packages", "--format", "json"]
+        else:
+            command = [pip_audit, "--no-deps", "--disable-pip", "-r", str(snapshot), "--format", "json"]
+        rc, output, _ = _run_tool(command, Path(tmp), timeout=90)
+
+    try:
+        data = json.loads(output)
+        if osv:
+            packages = [row for source in data["results"] for row in source["packages"]]
+            scanned = [(row["package"]["name"], row["package"]["version"]) for row in packages]
+            findings = [advisory["id"] for row in packages for advisory in row.get("vulnerabilities", [])]
+        else:
+            packages = data["dependencies"]
+            scanned = [(row["name"], row["version"]) for row in packages if not row.get("skip_reason")]
+            findings = [advisory["id"] for row in packages for advisory in row.get("vulns", [])]
+        observed = {(re.sub(r"[-_.]+", "-", name).lower(), version) for name, version in scanned}
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {**result, "note": f"Dependency scanner produced no verifiable report (exit {rc})."}
+    advisories = sorted(set(findings))
+    result.update(audited_pins=len(observed & pins), advisory_ids=advisories)
+    if advisories:
+        return {**result, "status": "FAIL", "note": f"Known dependency advisories: {', '.join(advisories)}."}
+    if rc != 0 or not pins.issubset(observed) or unresolved:
+        missing = f" Unresolved requirements: {', '.join(sorted(unresolved))}." if unresolved else ""
+        return {**result, "note": f"Audited {result['audited_pins']}/{len(pins)} exact pins; dependency coverage incomplete.{missing}"}
+    return {**result, "status": "PASS", "note": f"Audited {len(pins)} declared Python dependency pins."}
+
+
 def audit_dependencies(repo_path: Path, manifests: List[str], is_self: bool) -> Dict[str, Any]:
     """Verify dependency vulnerabilities or report BLOCKED if manifest exists without active scanner."""
     if is_self:
@@ -144,7 +210,15 @@ def audit_dependencies(repo_path: Path, manifests: List[str], is_self: bool) -> 
     if not manifests:
         return {"status": "PASS", "note": "No third-party dependency manifests detected", "manifests": []}
 
-    if any(m in manifests for m in ["requirements.txt", "requirements-dev.txt", "pyproject.toml", "poetry.lock", "Pipfile.lock"]):
+    requirements = [name for name in manifests if name.startswith("requirements") and name.endswith(".txt")]
+    if requirements:
+        result = _audit_python_requirements(repo_path, requirements)
+        other = sorted(set(manifests) - set(requirements))
+        if other and result["status"] == "PASS":
+            result.update(status="BLOCKED", note=f"{result['note']} Additional manifests require audit: {', '.join(other)}.")
+        return {**result, "manifests": manifests}
+
+    if any(m in manifests for m in ["pyproject.toml", "poetry.lock", "Pipfile.lock"]):
         if shutil.which("pip-audit"):
             rc, _, _ = _run_tool(["pip-audit", "--local"], repo_path, timeout=60)
             if rc == 0:
@@ -201,12 +275,26 @@ def discover_submodules(repo_path: Path, ignore_dirs: List[str]) -> List[Path]:
     return [path for path, files in _walk_scope(repo_path, ignore_dirs) if path != repo_path and (
         MODULE_MARKERS.intersection(files)
         or any(Path(name).suffix.lower() in MODULE_SUFFIXES for name in files)
-        or (path.parent.name in {"packages", "services", "modules", "apps"} and (path / "tests").is_dir())
+        or (path.parent.name in {"packages", "services", "modules", "apps", "integrations"} and (path / "tests").is_dir())
     )]
 
 
 def parse_test_output(combined: str, rc: int, runner: str = "auto") -> Dict[str, int]:
     """Parse unittest, pytest, node --test, cargo test, go test, or dotnet test counts accurately."""
+    if runner == "project-quality":
+        summaries = []
+        if re.search(r"^[ℹ#]\s+tests\s+\d+", combined, re.MULTILINE):
+            summaries.append(parse_test_output(combined, 0, runner="node"))
+        for match in re.finditer(r"^Ran \d+ tests?[^\n]*\n(?:\s*\n)?(?:OK|FAILED)[^\n]*", combined, re.MULTILINE):
+            summaries.append(parse_test_output(match.group(), 0, runner="unittest"))
+        if not summaries:
+            return parse_test_output(combined, rc)
+        totals = {key: sum(row[key] for row in summaries) for key in ("total", "passed", "failed", "skipped")}
+        if rc != 0 and totals["failed"] == 0:
+            totals["failed"] = 1
+            totals["total"] += 1
+        return totals
+
     if runner == "cargo" or "test result:" in combined:
         matches = re.findall(r"test result:\s*\w+\.\s*(\d+)\s+passed;\s*(\d+)\s+failed;\s*(\d+)\s+ignored", combined)
         if matches:
@@ -449,6 +537,7 @@ def evaluate_build_gate(
     run_builds: bool,
     g03_status: str,
     ignore_dirs: List[str],
+    python_compile_status: Optional[str] = None,
 ) -> Tuple[str, str, List[Dict[str, Any]]]:
     """Validate the repository and each independent nested build root."""
     if not run_builds and not is_self:
@@ -461,7 +550,9 @@ def evaluate_build_gate(
         files = [folder / name for folder, names in _walk_scope(path, ignore_dirs, modules) for name in names]
         families = _build_families(path, files) if not is_self else []
         for family in families or [None]:
-            status, detail, commands = _evaluate_build_target(path, profiles, is_self, g03_status, files, bool(modules), family)
+            status, detail, commands = _evaluate_build_target(
+                path, profiles, is_self, python_compile_status or g03_status, files, bool(modules), family,
+            )
             results.append((status, f"[{label}] {detail}"))
             evidence.extend({**cmd, "module": label, "family": family} for cmd in commands)
     status = next((candidate for candidate in ("FAIL", "BLOCKED", "PASS") if any(result[0] == candidate for result in results)), "NOT APPLICABLE")
@@ -819,9 +910,15 @@ def evaluate_test_gate(
     profiles: List[str],
     is_self: bool,
     ignore_dirs: List[str],
+    *,
+    native_quality_entry: bool = False,
 ) -> Dict[str, Any]:
     """Execute G04 tests across root and submodules using stack-native runners."""
-    gis_blocker = check_gis_runtime_requirements(repo_path, profiles, ignore_dirs)
+    quality_script = repo_path / "scripts" / "quality-check.py"
+    use_quality_entry = native_quality_entry and quality_script.is_file() and quality_script.resolve().is_relative_to(repo_path.resolve())
+    # A native suite exercises its actual prerequisites. The GIS import probe remains
+    # the fallback for repositories with only inferred runners.
+    gis_blocker = None if use_quality_entry else check_gis_runtime_requirements(repo_path, profiles, ignore_dirs)
     if gis_blocker:
         return {
             "status": "BLOCKED",
@@ -849,7 +946,10 @@ def evaluate_test_gate(
     blockers: List[str] = []
 
     for mod_name, mod_dir in targets:
-        test_commands, missing = _native_test_commands(mod_dir, ignore_dirs, submods, is_self and mod_name == "root")
+        if use_quality_entry and mod_name == "root":
+            test_commands, missing = [("project-quality", [sys.executable, "scripts/quality-check.py"])], []
+        else:
+            test_commands, missing = _native_test_commands(mod_dir, ignore_dirs, submods, is_self and mod_name == "root")
         blockers.extend(f"[{mod_name}] {reason}" for reason in missing)
         for runner, cmd in test_commands:
             if cmd[0] != sys.executable and not shutil.which(cmd[0]):
@@ -862,7 +962,7 @@ def evaluate_test_gate(
                 rc, out, err = _run_cmake(mod_dir, test=True)
                 cmd = ["cmake", "configure", "build", "and", "ctest", "(isolated)"]
             else:
-                rc, out, err = _run_tool(cmd, mod_dir, timeout=180)
+                rc, out, err = _run_tool(cmd, mod_dir, timeout=360 if runner == "project-quality" else 180)
             commands.append({"command": f"[{mod_name}] {Path(cmd[0]).name} {' '.join(cmd[1:])}", "exit_code": rc})
             parsed = parse_test_output(out + "\n" + err, rc, runner=runner)
             module_results.append({"module": mod_name, "runner": runner, **parsed, "exit_code": rc})

@@ -4,6 +4,14 @@ All notable changes to **GitHub Quality Governance (GQG)** are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Scope the GQG-only language and version policy to GQG itself. External Agent Skills retain their own version, language, frontmatter, and link checks.
+- Use an isolated Git checkout for outgoing preflight, run the target's native quality entry point when available, and report Python compilation independently of documentation diagnostics.
+- Keep reviewed defensive test matches visible in security evidence, continue scanning their bytes for secrets, and audit exact Python pins in named requirements files.
+
 ## [1.4.0] - 2026-12-25
 
 ### Added

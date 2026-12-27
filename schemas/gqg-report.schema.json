@@ -84,6 +84,8 @@
     "remediation_actions": { "type": "array", "items": { "type": "string" } },
     "modified_files": { "type": "array", "items": { "type": "string" } },
     "security_findings": { "type": "array", "items": { "type": "object" } },
+    "defensive_fixture_findings": { "type": "array", "items": { "type": "object" } },
+    "dependency_audit": { "type": "object" },
     "package_integrity": { "type": "object" },
     "docs_verification": { "type": "object" },
     "github_actions": { "type": "object" },
