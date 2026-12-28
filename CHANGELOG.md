@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Scope the GQG-only language and version policy to GQG itself. External Agent Skills retain their own version, language, frontmatter, and link checks.
 - Use an isolated Git checkout for outgoing preflight, run the target's native quality entry point when available, and report Python compilation independently of documentation diagnostics.
 - Keep reviewed defensive test matches visible in security evidence, continue scanning their bytes for secrets, and audit exact Python pins in named requirements files.
-- Run the existing macOS checks on the `macos-26` ARM64 hosted runner after repeated runner allocations timed out on the previous image.
+- Run the existing macOS 15 checks on the `macos-15-intel` hosted runner after repeated cancellations before assignment on ARM64 images.
 
 ## [1.4.0] - 2026-12-25
 
