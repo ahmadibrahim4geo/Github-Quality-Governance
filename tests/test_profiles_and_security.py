@@ -11,6 +11,70 @@ import gqg_profiles  # noqa: E402
 
 
 class TestProfilesAndSecurity(unittest.TestCase):
+    def test_native_quality_runs_with_optional_gis_and_preserves_suite_failures(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "scripts/quality-check.py").touch()
+            (root / "adapter.py").write_text("import arcpy\n", encoding="utf-8")
+            output = "# tests 2\n# pass 2\n# fail 0\n# skipped 0\n"
+            with mock.patch.object(gqg_profiles, "_run_tool", return_value=(0, output, "Ran 2 tests\n\nOK (skipped=1)\n")) as run:
+                result = gqg_profiles.evaluate_test_gate(root, ["python", "gis"], False, [], native_quality_entry=True)
+                self.assertEqual((result["status"], result["passed"], result["skipped"]), ("WARNING", 3, 1))
+                self.assertEqual(run.call_args.args[0], [sys.executable, "scripts/quality-check.py"])
+            with mock.patch.object(gqg_profiles, "_run_tool", return_value=(1, output, "Ran 2 tests\n\nFAILED (failures=1)\n")):
+                result = gqg_profiles.evaluate_test_gate(root, ["python", "gis"], False, [], native_quality_entry=True)
+                self.assertEqual((result["status"], result["failed"]), ("FAIL", 1))
+
+    def test_named_requirements_audit_reports_findings_and_incomplete_coverage(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "requirements-core-ci.txt").write_text("demo-package==2.0\n", encoding="utf-8")
+            (root / "requirements-ci.txt").write_text("-r requirements-core-ci.txt\nunresolved>=1\n", encoding="utf-8")
+            manifests = gqg_profiles.detect_dependency_manifests(root, False)
+            self.assertEqual(manifests, ["requirements-ci.txt", "requirements-core-ci.txt"])
+            package = {"package": {"name": "demo-package", "version": "2.0"}, "vulnerabilities": []}
+            report = {"results": [{"packages": [package]}]}
+
+            def run(cmd, cwd, **kwargs):
+                snapshot = Path(cmd[cmd.index("--lockfile") + 1])
+                self.assertEqual(snapshot.read_text(encoding="utf-8"), "demo-package==2.0\n")
+                return int(bool(package["vulnerabilities"])), json.dumps(report), ""
+
+            with mock.patch.object(gqg_profiles.shutil, "which", return_value="osv-scanner"), \
+                 mock.patch.object(gqg_profiles, "_run_tool", side_effect=run):
+                incomplete = gqg_profiles.audit_dependencies(root, manifests, False)
+                self.assertEqual((incomplete["status"], incomplete["audited_pins"]), ("BLOCKED", 1))
+                package["vulnerabilities"] = [{"id": "TEST-ADVISORY"}]
+                unsafe = gqg_profiles.audit_dependencies(root, manifests, False)
+                self.assertEqual((unsafe["status"], unsafe["advisory_ids"]), ("FAIL", ["TEST-ADVISORY"]))
+                package["vulnerabilities"] = []
+                (root / "requirements-ci.txt").write_text("-r requirements-core-ci.txt\n", encoding="utf-8")
+                (root / "package-lock.json").write_text('{"lockfileVersion": 3}', encoding="utf-8")
+                mixed_manifests = gqg_profiles.detect_dependency_manifests(root, False)
+                mixed = gqg_profiles.audit_dependencies(root, mixed_manifests, False)
+                self.assertEqual((mixed["status"], mixed["audited_pins"]), ("BLOCKED", 1))
+                self.assertIn("package-lock.json", mixed["note"])
+                package["vulnerabilities"] = [{"id": "TEST-ADVISORY"}]
+                self.assertEqual(gqg_profiles.audit_dependencies(root, mixed_manifests, False)["status"], "FAIL")
+
+    def test_missing_pytest_and_failing_ctest_remain_visible(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            commands = [("pytest", [sys.executable, "-m", "pytest"]), ("ctest", ["ctest"])]
+            with mock.patch.object(gqg_profiles, "_native_test_commands", return_value=(commands, [])), \
+                 mock.patch.object(gqg_profiles.shutil, "which", return_value="ctest"), \
+                 mock.patch.object(gqg_profiles.importlib.util, "find_spec", return_value=None), \
+                 mock.patch.object(gqg_profiles, "_run_cmake", return_value=(1, "1 tests failed out of 2", "")):
+                result = gqg_profiles.evaluate_test_gate(root, ["python", "cpp"], False, [])
+            self.assertEqual((result["status"], result["passed"], result["failed"], result["blocked"]), ("FAIL", 1, 1, 1))
+
     def test_native_runner_summaries_preserve_counts_and_zero_tests(self) -> None:
         cases = [
             ("maven", "Tests run: 4, Failures: 1, Errors: 1, Skipped: 1", (1, 2, 1)),

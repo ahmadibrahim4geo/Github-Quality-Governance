@@ -18,6 +18,12 @@
     },
     "strict_actions_pinning": { "type": "boolean" },
     "require_clean_git_for_push": { "type": "boolean" },
+    "audited_defensive_fixtures": {
+      "description": "Reviewed test-data locations in path:line form. Secret detection still applies to each line.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^.+:[1-9][0-9]*$" }
+    },
     "docs": {
       "type": "object",
       "properties": {

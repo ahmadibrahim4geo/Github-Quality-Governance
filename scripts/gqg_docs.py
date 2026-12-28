@@ -591,6 +591,10 @@ def extract_project_facts(repo_path: Path, profiles: Optional[List[str]] = None)
         if m_sname and not custom_facts.get("name"):
             name = m_sname.group(1).strip()
 
+    declared_version = custom_facts.get("version")
+    if not dev_version and isinstance(declared_version, str) and re.fullmatch(r"[0-9][0-9A-Za-z.+-]*", declared_version):
+        dev_version = declared_version
+
     if not license_name and (repo_path / "LICENSE").is_file():
         lic_txt = _read_text(repo_path / "LICENSE")
         if "MIT License" in lic_txt:

@@ -112,7 +112,10 @@ class TestSelfGovernance(unittest.TestCase):
             )
             (work / "tests").mkdir()
             (work / "tests" / "test_ok.py").write_text(
-                "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(1, 1)\n",
+                "import subprocess\nimport unittest\nclass T(unittest.TestCase):\n"
+                "    def test_ok(self):\n"
+                "        subject = subprocess.check_output(['git', 'log', '-1', '--format=%s'], text=True).strip()\n"
+                "        self.assertEqual(subject, 'good commit')\n",
                 encoding="utf-8",
             )
             _git(["git", "add", "."], work)

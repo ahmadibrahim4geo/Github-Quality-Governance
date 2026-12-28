@@ -19,6 +19,29 @@ import gqg_profiles
 
 
 class TestGateFailurePaths(unittest.TestCase):
+    def test_external_bilingual_skill_keeps_its_own_version_and_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = {"version": "1.0.0", "docs": {"languages": ["en", "ar"], "facts": {"version": "4.8.0"}}}
+            (root / ".gqg.json").write_text(json.dumps(config), encoding="utf-8")
+            (root / "README.md").write_text("# Target\n**Version:** \x604.8.0\x60\n", encoding="utf-8")
+            (root / "README.ar.md").write_text("# \u062a\u062d\u0642\u0642\n", encoding="utf-8")
+            (root / "AGENTS.md").write_text("# \u062a\u062d\u0642\u0642\n", encoding="utf-8")
+            skill = root / "SKILL.md"
+            skill.write_text(
+                '---\nname: target-skill\ndescription: Bilingual target\nmetadata:\n  version: "4.8.0"\n---\n'
+                "# \u062a\u062d\u0642\u0642\n", encoding="utf-8",
+            )
+            (root / "engine.py").write_text("value = 1\n", encoding="utf-8")
+            self.assertTrue(gqg.validate_skill(skill.parent, strict=True, gqg_policy=False)["valid"])
+            report = gqg.evaluate_gates(root, ROOT, mode="GQG Preflight", run_tests=True)
+            gates = {gate["id"]: gate["status"] for gate in report["gates"]}
+            self.assertEqual((gates["G03"], gates["G06"], gates["G08"]), ("PASS", "PASS", "PASS"))
+            skill.write_text(skill.read_text(encoding="utf-8").replace("4.8.0", "4.7.0"), encoding="utf-8")
+            report = gqg.evaluate_gates(root, ROOT, mode="GQG Preflight", run_tests=True)
+            gates = {gate["id"]: gate["status"] for gate in report["gates"]}
+            self.assertEqual((gates["G03"], gates["G06"], gates["G08"], gates["G09"]), ("FAIL", "PASS", "FAIL", "FAIL"))
+
     def test_core_validation_reports_independent_version_and_language_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -145,6 +168,11 @@ class TestGateFailurePaths(unittest.TestCase):
             (root / "docs/orphan.html").write_text('<html lang="en"><title>Orphan</title></html>', encoding="utf-8")
             report = gqg.evaluate_gates(root, ROOT, mode="GQG Preflight", run_tests=True)
             self.assertEqual(next(row["status"] for row in report["gates"] if row["id"] == "G09"), "WARNING")
+            (root / "docs/orphan.html").unlink()
+            with mock.patch.object(gqg, "audit_github_workflows", return_value={"present": True, "status": "WARNING"}):
+                report = gqg.evaluate_gates(root, ROOT, mode="GQG Preflight", run_tests=True)
+            gates = {row["id"]: row["status"] for row in report["gates"]}
+            self.assertEqual((gates["G05"], gates["G09"]), ("WARNING", "WARNING"))
 
     def test_self_audit_checks_real_distribution_and_reports_failed_cli_smoke(self):
         report = gqg.evaluate_gates(ROOT, ROOT, mode="GQG Audit", run_tests=False)

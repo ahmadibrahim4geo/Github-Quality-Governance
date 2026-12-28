@@ -508,6 +508,7 @@ def _build_suggested_pr_body(
     preflight_status: str,
     closes: Optional[int] = None,
     custom_summary: Optional[str] = None,
+    security_ok: bool = False,
 ) -> str:
     lines: List[str] = ["## Summary", ""]
     if custom_summary:
@@ -533,12 +534,12 @@ def _build_suggested_pr_body(
         "|---|---|",
         f"| Local Preflight (`G09`) | `{preflight_status}` |",
         f"| Documentation Verification (`G08`) | `{'PASS' if docs_ok else 'FAIL'}` |",
-        "| Secret & Injection Scan (`G05`) | `PASS` |",
+        f"| Secret & Injection Scan (`G05`) | `{'PASS' if security_ok else 'FAIL'}` |",
         "",
         "## Quality Governance Checklist",
         "",
         "- [x] Isolated topic branch with approved prefix and non-empty commit delta (`G02`, `G09`)",
-        "- [x] Local verification passed without `--no-verify` (`G09`)",
+        f"- [{'x' if preflight_status == 'PASS' else ' '}] Local verification passed without `--no-verify` (`G09`)",
         "- [ ] Remote CI (`G10`) verified on exact PR head SHA before merge",
     ])
     return "\n".join(lines) + "\n"
@@ -626,6 +627,15 @@ def verify_pr_branch(
         preflight_status = "PASS" if preflight_res["ok"] else "FAIL"
         if not preflight_res["ok"]:
             errors.append("Local commit preflight ('gqg preflight --commit HEAD') failed.")
+            for commit in preflight_res.get("commits", []):
+                if commit.get("error"):
+                    errors.append(commit["error"])
+                errors.extend(
+                    f"{gate['id']} {gate['status']}: {gate['summary']}"
+                    for gate in commit.get("gates", [])
+                    if gate["id"] not in {"G09", "G10", "G11", "G12"}
+                    and gate["status"] not in {"PASS", "NOT APPLICABLE"}
+                )
 
     ok = len(errors) == 0
     suggested_body = _build_suggested_pr_body(
@@ -636,6 +646,7 @@ def verify_pr_branch(
         diff_stats=diff_stats,
         docs_ok=docs_res["ok"],
         preflight_status=preflight_status,
+        security_ok=sec_res["clean"],
     )
 
     return {
@@ -700,6 +711,7 @@ def create_pr(
         preflight_status=verification.get("preflight", {}).get("status", "NOT RUN"),
         closes=closes,
         custom_summary=body,
+        security_ok=verification.get("security", {}).get("clean", False),
     )
 
     if errors:
