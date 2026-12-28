@@ -168,6 +168,11 @@ class TestGateFailurePaths(unittest.TestCase):
             (root / "docs/orphan.html").write_text('<html lang="en"><title>Orphan</title></html>', encoding="utf-8")
             report = gqg.evaluate_gates(root, ROOT, mode="GQG Preflight", run_tests=True)
             self.assertEqual(next(row["status"] for row in report["gates"] if row["id"] == "G09"), "WARNING")
+            (root / "docs/orphan.html").unlink()
+            with mock.patch.object(gqg, "audit_github_workflows", return_value={"present": True, "status": "WARNING"}):
+                report = gqg.evaluate_gates(root, ROOT, mode="GQG Preflight", run_tests=True)
+            gates = {row["id"]: row["status"] for row in report["gates"]}
+            self.assertEqual((gates["G05"], gates["G09"]), ("WARNING", "WARNING"))
 
     def test_self_audit_checks_real_distribution_and_reports_failed_cli_smoke(self):
         report = gqg.evaluate_gates(ROOT, ROOT, mode="GQG Audit", run_tests=False)

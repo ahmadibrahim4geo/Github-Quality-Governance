@@ -52,6 +52,28 @@ class TestProfilesAndSecurity(unittest.TestCase):
                 package["vulnerabilities"] = [{"id": "TEST-ADVISORY"}]
                 unsafe = gqg_profiles.audit_dependencies(root, manifests, False)
                 self.assertEqual((unsafe["status"], unsafe["advisory_ids"]), ("FAIL", ["TEST-ADVISORY"]))
+                package["vulnerabilities"] = []
+                (root / "requirements-ci.txt").write_text("-r requirements-core-ci.txt\n", encoding="utf-8")
+                (root / "package-lock.json").write_text('{"lockfileVersion": 3}', encoding="utf-8")
+                mixed_manifests = gqg_profiles.detect_dependency_manifests(root, False)
+                mixed = gqg_profiles.audit_dependencies(root, mixed_manifests, False)
+                self.assertEqual((mixed["status"], mixed["audited_pins"]), ("BLOCKED", 1))
+                self.assertIn("package-lock.json", mixed["note"])
+                package["vulnerabilities"] = [{"id": "TEST-ADVISORY"}]
+                self.assertEqual(gqg_profiles.audit_dependencies(root, mixed_manifests, False)["status"], "FAIL")
+
+    def test_missing_pytest_and_failing_ctest_remain_visible(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            commands = [("pytest", [sys.executable, "-m", "pytest"]), ("ctest", ["ctest"])]
+            with mock.patch.object(gqg_profiles, "_native_test_commands", return_value=(commands, [])), \
+                 mock.patch.object(gqg_profiles.shutil, "which", return_value="ctest"), \
+                 mock.patch.object(gqg_profiles.importlib.util, "find_spec", return_value=None), \
+                 mock.patch.object(gqg_profiles, "_run_cmake", return_value=(1, "1 tests failed out of 2", "")):
+                result = gqg_profiles.evaluate_test_gate(root, ["python", "cpp"], False, [])
+            self.assertEqual((result["status"], result["passed"], result["failed"], result["blocked"]), ("FAIL", 1, 1, 1))
 
     def test_native_runner_summaries_preserve_counts_and_zero_tests(self) -> None:
         cases = [
