@@ -4,7 +4,7 @@ All notable changes to **GitHub Quality Governance (GQG)** are documented in thi
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.1] - 2026-12-30
 
 ### Fixed
 
@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Use an isolated Git checkout for outgoing preflight, run the target's native quality entry point when available, and report Python compilation independently of documentation diagnostics.
 - Keep reviewed defensive test matches visible in security evidence, continue scanning their bytes for secrets, and audit exact Python pins in named requirements files.
 - Run the existing macOS 15 checks on the `macos-15-intel` hosted runner after repeated cancellations before assignment on ARM64 images.
+
+### Changed
+
+- Aligned standalone **GQG Light (`editions/gqg-light/SKILL.md`)** to `v1.4.1` with target-aware external skill validation and reviewed defensive fixture reporting guidance.
+- Updated pinned GitHub Actions workflow dependencies (`actions/upload-pages-artifact` to `v5.0.1`) and synchronized all derived adapters, docs, and `dist/` checksums for `v1.4.1`.
 
 ## [1.4.0] - 2026-12-25
 

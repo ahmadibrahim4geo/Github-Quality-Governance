@@ -6,7 +6,7 @@
 
 **تحقّق محليًا. ادمج بأمان. سلّم بثقة.**
 
-**الإصدار الحالي:** `1.4.0` | **آخر إصدار منشور متحقق منه:** [v1.4.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.4.0) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
+**الإصدار الحالي:** `1.4.1` | **آخر إصدار منشور متحقق منه:** [v1.4.0](https://github.com/ahmadibrahim4geo/Github-Quality-Governance/releases/tag/v1.4.0) | **الاسم التقني:** `github-quality-governance` | **الترخيص:** [MIT](LICENSE)
 
 **الروابط:** [بوابة التوثيق](docs/index.html) | [English README](README.md) | [الأدلة العربية](docs/ar/index.html)
 
@@ -55,7 +55,7 @@ python scripts/gqg.py pr merge --repo /path/to/target-repo --pr 12 --wait-ci
 
 # فحص الإضافات والبرامج التنفيذية (.exe) والحزم القابلة للإصدار وتجهيز/نشر الإصدار
 python scripts/gqg.py release inspect --repo /path/to/target-repo
-python scripts/gqg.py release publish --repo /path/to/target-repo --tag v1.4.0 --authorized
+python scripts/gqg.py release publish --repo /path/to/target-repo --tag v1.4.1 --authorized
 
 # التحقق المستقل وفحص ما قبل الرفع وعقود الأوضاع والتراخيص
 python scripts/gqg.py preflight --repo . --staged
@@ -66,7 +66,7 @@ python scripts/gqg.py benchmark-accuracy --repo .
 
 # فحص CI وأصول الإصدار بعد نشره
 python scripts/gqg.py github-check --repo . --require-workflow "GQG Self-Governance CI"
-python scripts/gqg.py github-check --repo . --verify-published-release v1.4.0
+python scripts/gqg.py github-check --repo . --verify-published-release v1.4.1
 ```
 
 ## 4. التثبيت في مشروع خارجي
@@ -77,7 +77,7 @@ python installers/install.py install --platform agents --scope project --project
 
 # التثبيت من الأرشيف المحلي مع التحقق من SHA-256
 python installers/install.py install --platform agents --scope project --project-root /path/to/repo \
-  --from-zip dist/github-quality-governance-1.4.0.zip --sha256 <SHA256>
+  --from-zip dist/github-quality-governance-1.4.1.zip --sha256 <SHA256>
 ```
 
 ## 5. الحدود والقيود الصريحة
