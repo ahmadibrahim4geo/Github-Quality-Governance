@@ -1,6 +1,6 @@
 # AGENTS.md — GitHub Quality Governance (GQG)
 
-This repository is the canonical source for the **GitHub Quality Governance (GQG)** universal agent skill (`github-quality-governance`, `V1.4.0`).
+This repository is the canonical source for the **GitHub Quality Governance (GQG)** universal agent skill (`github-quality-governance`, `V1.4.1`).
 
 ## Repository Principles
 

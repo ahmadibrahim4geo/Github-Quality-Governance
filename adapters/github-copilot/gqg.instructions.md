@@ -4,7 +4,7 @@ description: "GitHub Quality Governance (GQG) 12-gate quality assurance, automat
 applyTo: "**"
 ---
 
-# GitHub Quality Governance (GQG) v1.4.0
+# GitHub Quality Governance (GQG) v1.4.1
 # Derived adapter — Canonical source: SKILL.md
 
 Follow `SKILL.md` and `AGENTS.md` for all Git, CI/CD, security, testing, and release tasks.

@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "profiles": ["ai-skill", "ai-agent", "python"],
   "preferred_response_language": "en",
   "strict_actions_pinning": true,
