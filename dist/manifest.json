@@ -41,12 +41,12 @@
     },
     {
       "path": "github-quality-governance/README.ar.md",
-      "sha256": "2e5b8e020026a503ad02825f1cdc639db26ccacc40df9ee375fbb40e7e49f774",
+      "sha256": "c18dc1c7f4b52833b8f80cf5c7cb649209ca1e1374d7e6485a347104ea015061",
       "size": 10324
     },
     {
       "path": "github-quality-governance/README.md",
-      "sha256": "eb315aeda6ea6e8dce98a06c1949f5c6bf4fe3a204f52b4feac455b8b0c75962",
+      "sha256": "f763e34ecefef2b34fc06012cc7ccaa15ba687a56e724a23824fc0006cf731bd",
       "size": 16386
     },
     {
@@ -211,7 +211,7 @@
     },
     {
       "path": "github-quality-governance/docs/ar/index.html",
-      "sha256": "a12b941741a5a5c6b077d8ce8223942328ed66b42be5e50251dfdf7086964afd",
+      "sha256": "f3fbfe40b98c71b9c9504c961517ee15d61c379d4c16714fe65c586d2569373b",
       "size": 3053
     },
     {
@@ -246,7 +246,7 @@
     },
     {
       "path": "github-quality-governance/docs/index.html",
-      "sha256": "10411555f3cc58073efaefc612304572251c5fd31dde22fd0b129eac9aa41bf6",
+      "sha256": "00e547f690b48f4f215a854bc5d041a1b276d57dae736131509b2e1c6a2a2495",
       "size": 11784
     },
     {
